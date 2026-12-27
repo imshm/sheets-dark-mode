@@ -35,6 +35,9 @@
   "where": {
     "message": "Onde"
   },
+  "sheets": {
+    "message": "Planilhas"
+  },
   "promise": {
     "message": "Só muda o que você vê, nunca seus arquivos."
   },

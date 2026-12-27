@@ -107,23 +107,24 @@ EDITING.presentation = {
 };
 
 /** Before the scenes, and after them. Every browser works in a tab of its own, so they do not disturb each other, and the tab is deleted at the end. */
-export const PREPARE = {
-  spreadsheets: async (page) => {
-    await page.locator('.docs-sheet-add-button').click();
-    await wait(page, 1500);
-    await cell('A1')(page);
-    await paste(SHEET_HTML)(page);
-  },
-  document: async (page) => {
-    await entry('Insert', /^Tab/)(page);
-    await paste(DOC_HTML)(page);
-    await wait(page, 1500);
-  },
-  presentation: async (page) => {
-    await entry('Slide', 'Duplicate slide')(page);
-    await all(written, press('ControlOrMeta+a'), type('A week in the mountains'), press('Escape'), press('Escape'))(page);
-  },
+const OWN_TAB = {
+  spreadsheets: async (page) => { await page.locator('.docs-sheet-add-button').click(); await wait(page, 1500); },
+  document: entry('Insert', /^Tab/),
+  presentation: entry('Slide', 'Duplicate slide'),
 };
+const EXAMPLE = {
+  spreadsheets: all(cell('A1'), paste(SHEET_HTML)),
+  document: all(paste(DOC_HTML), (page) => wait(page, 1500)),
+  presentation: all(written, press('ControlOrMeta+a'), type('A week in the mountains'), press('Escape'), press('Escape')),
+};
+/** Only one browser at a time makes a tab. When two do that in the same moment, Google makes copies with "conflict" in their names. */
+let last = Promise.resolve();
+export async function prepare(page, program) {
+  const mine = last.then(() => OWN_TAB[program](page));
+  last = mine.catch(() => {});
+  await mine;
+  await EXAMPLE[program](page);
+}
 export const CLEAN_UP = {
   spreadsheets: async (page) => {
     // The first click sometimes only closes what the last scene has left open.

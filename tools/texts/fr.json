@@ -29,6 +29,6 @@
     "everything": "Tout en sombre",
     "white": "Cellules blanches, menus sombres",
     "files": "Vos fichiers *ne changent pas*",
-    "points": ["Seul l’affichage change", "Les pages imprimées restent blanches", "Les images gardent leurs couleurs", "Sans compte, sans suivi", "Aucune donnée de fichier n’est envoyée"]
+    "points": ["Seul l’affichage change", "Les pages imprimées restent blanches", "Les images gardent leurs couleurs", "Sans compte, sans suivi", "Aucune donnée de vos fichiers n’est envoyée"]
   }
 }

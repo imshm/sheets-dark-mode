@@ -37,6 +37,15 @@ async function take(language, file, { title, tab }, settings, prepare) {
   await own.waitFor({ timeout: 20_000 });
   await page.waitForTimeout(2500);
   await own.click();
+  if (file === DOC) {
+    // Docs lists the headlines beside the page only for the tab that a file opens with. For the others a second click opens the list.
+    await page.waitForTimeout(1500);
+    const isFolded = await page.evaluate(() => { const list = document.querySelector('.chapter-item:has(.chapter-item-label-and-buttons-container-selected) .navigation-item-list'); return !list || getComputedStyle(list).display === 'none'; });
+    if (isFolded) await own.click();
+    // A little further down, so that the last line can be read completely.
+    await page.mouse.move(760, 460);
+    await page.mouse.wheel(0, 58);
+  }
   await page.waitForTimeout(4500);
   await page.evaluate((name) => { const field = document.querySelector('.docs-title-input'); field.value = name; field.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.docs-title-input-label-inner').textContent = name; }, title);
   await prepare(page);

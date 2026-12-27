@@ -1,7 +1,7 @@
 // Fills our own test files with the examples for the pictures of the store, the way a person would do it. Every language gets a tab of its own.
 //   SHEET=<address> DOC=<address> node tools/fill.mjs            all languages, one minute
 //   SHEET=<address> DOC=<address> node tools/fill.mjs de fr      only these
-// ONLY for our own test files. The old tabs of these languages are deleted, and with all languages everything else too.
+// ONLY for our own test files. The old tabs of these languages are replaced when the new ones are finished. All other tabs stay, and their names are shown.
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
@@ -12,6 +12,8 @@ const wait = (page, time) => page.waitForTimeout(time);
 const [FIRST, LAST] = FIRST_TO_LAST;
 const chosen = process.argv.slice(2);
 const languages = chosen.length ? chosen : LANGUAGES;
+const unknown = chosen.filter((one) => !LANGUAGES.includes(one));
+if (unknown.length) throw new Error(`Not a language: ${unknown.join(', ')}. There are: ${LANGUAGES.join(', ')}`);
 
 /** The blue frame of the cell that is chosen now. */
 const placeOfTheCell = (page) => page.evaluate(() => { const sides = [...document.querySelectorAll('.active-cell-border')].map((one) => one.getBoundingClientRect()); return { left: Math.min(...sides.map((one) => one.left)), top: Math.min(...sides.map((one) => one.top)) }; });
@@ -127,8 +129,10 @@ await Promise.all([[process.env.SHEET, sheet, 'sheet'], [process.env.DOC, doc, '
     // One window makes all tabs. When several do that at the same moment, Google makes copies with "conflict" in their names.
     const maker = await open(address);
     pages.push(maker);
-    const others = LANGUAGES.filter((one) => !languages.includes(one)).map(does.nameIn);
-    const old = (await namesOf(maker, does.all)).filter((one) => !others.includes(one));
+    const [now, ours] = [await namesOf(maker, does.all), LANGUAGES.map(does.nameIn)];
+    const old = now.filter((one) => languages.map(does.nameIn).includes(one));
+    const strange = now.filter((one) => !ours.includes(one));
+    if (strange.length) console.log(`${name}: these tabs are not ours and stay: ${strange.join(', ')}`);
     const tabs = [];
     for (const language of languages) {
       await does.add(maker);
@@ -142,11 +146,10 @@ await Promise.all([[process.env.SHEET, sheet, 'sheet'], [process.env.DOC, doc, '
       await page.screenshot({ path: path.join(os.tmpdir(), `fill-${name}-${language}.png`) });
       await page.close();
     });
-    const order = async () => {
-      for (const one of old) await all((page) => does.go(page, one), does.remove)(maker);
-      for (const one of tabs) await all((page) => does.go(page, one.name), (page) => does.rename(page, does.nameIn(one.language)))(maker);
-    };
-    await Promise.all([...filling, order()]);
+    await Promise.all(filling);
+    // Only now, so that the old ones are still there when something goes wrong before.
+    for (const one of old) await all((page) => does.go(page, one), does.remove)(maker);
+    for (const one of tabs) await all((page) => does.go(page, one.name), (page) => does.rename(page, does.nameIn(one.language)))(maker);
     await wait(maker, 2500);
     console.log(`${name}: filled. Tabs now: ${(await namesOf(maker, does.all)).join(', ')}`);
   } catch (error) {

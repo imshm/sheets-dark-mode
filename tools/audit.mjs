@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { FILES } from './google.mjs';
-import { CLEAN_UP, EDITING, PREPARE, READING } from './scenes.mjs';
+import { CLEAN_UP, EDITING, READING, prepare } from './scenes.mjs';
 
 const extension = path.join(import.meta.dirname, '../extension');
 const out = path.join(os.tmpdir(), 'sheets-dark-mode-audit');
@@ -146,7 +146,7 @@ async function work({ address, name, program, part, scenes }) {
   try {
     await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 40_000 });
     await page.waitForTimeout(6000);
-    if (isOwn) await PREPARE[program](page);
+    if (isOwn) await prepare(page, program);
     for (const [scene, open] of scenes) {
       try {
         await open(page);

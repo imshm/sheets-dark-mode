@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { CLEAN_UP, PREPARE, all, cell, click, entry, paste, point, press, type } from './scenes.mjs';
+import { CLEAN_UP, all, cell, click, entry, paste, point, prepare, press, type } from './scenes.mjs';
 
 const extension = path.resolve(process.env.EXTENSION_DIR ?? path.join(import.meta.dirname, '../extension'));
 const idOf = (address) => /\/d\/([\w-]+)/.exec(address)[1];
@@ -119,7 +119,7 @@ async function work(program, address, load) {
     await page.waitForTimeout(6000);
     const state = await page.evaluate(() => document.documentElement.getAttribute('data-dark-mode-for-sheets'));
     if (state !== (load ? 'menus cells' : null)) throw new Error(`The page should be ${load ? 'dark' : 'light'}, but it is "${state}".`);
-    await PREPARE[program](page);
+    await prepare(page, program);
     const copied = [];
     for (const step of { spreadsheets: sheet, document: doc, presentation: slides }[program]) await step(page, copied);
     const results = {};

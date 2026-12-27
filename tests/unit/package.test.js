@@ -73,6 +73,13 @@ test('every language has every text, short enough for the store', () => {
   for (const [, key] of read('popup.js').matchAll(/\btext\('(\w+)'/g)) assert.ok(english[key], key);
 });
 
+test('in Brazil Google Sheets is called Google Planilhas, everywhere', () => {
+  const { name, sheets } = messagesOf('pt_BR');
+  assert.match(name.message, /Google Planilhas™/);
+  assert.equal(sheets.message, 'Planilhas');
+  for (const language of languages) assert.ok(messagesOf(language).name.message.includes(`Google ${messagesOf(language).sheets.message}™`), language);
+});
+
 test('Google is named the way its rules ask for', () => {
   // https://developer.chrome.com/docs/webstore/branding: only after "for", and with the sign
   for (const language of languages) {

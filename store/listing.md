@@ -11,7 +11,7 @@ Upload `dist/sheets-dark-mode-1.0.0.zip` (made with `pnpm zip`). Title and summa
 **Description**
 
 ```text
-Sheets, Docs and Slides in the dark, with the cells and pages, and your own colors stay recognizable.
+Dark mode for Sheets, Docs and Slides, including the cells and pages. Your own colors stay recognizable.
 
 WHAT GETS DARK
 • Menus, dialogs and tabs in all three programs
@@ -83,7 +83,7 @@ Used once after installing or updating the extension: files in Google Sheets, Do
 **Host permission justification**
 
 ```text
-The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, the same three below docs.google.com/a/ (older addresses of companies), and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color, the position and the width of what is painted. The commands for a chart stay in the memory of the open page, so that it can be painted again in other colors. Nothing that is written in the files is stored or sent.
+The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, the same three below docs.google.com/a/ (older addresses of companies), and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color, the position and the width of what is painted. It looks at the address of the page only to know which of the three programs it is and if a file is open. When text is copied, cut or dragged out of a window, it keeps the dark colors out of it. The commands for a chart stay in the memory of the open page, so that it can be painted again in other colors. Nothing that is written in the files is stored or sent.
 ```
 
 **Are you using remote code?** No, I am not using remote code.
