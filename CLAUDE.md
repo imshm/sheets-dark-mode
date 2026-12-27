@@ -2,7 +2,7 @@
 
 A Chrome extension (Manifest V3). It shows the three programs in dark colors, also the cells and pages, and people's own colors stay recognizable. Plain JavaScript, no build step, no packages inside the extension.
 
-**This repository is public** (or will be). No private data, no keys, no links to private files, not in code, tests, commits or this file. What the store has right now and open decisions are in `CLAUDE.local.md` (not in git). Read it at the start and keep it up to date.
+**This repository is public:** https://github.com/imshm/sheets-dark-mode. No private data, no keys, no links to private files, not in code, tests, commits or this file. What the store has right now and open decisions are in `CLAUDE.local.md` (not in git). Read it at the start and keep it up to date.
 
 ## Where things are
 
