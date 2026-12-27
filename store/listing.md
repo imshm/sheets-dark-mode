@@ -82,7 +82,7 @@ Used once after installing or updating the extension: files in Google Sheets, Do
 **Host permission justification**
 
 ```text
-The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, the same three below docs.google.com/a/ (older addresses of companies), and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color, the position and the width of what is painted, and it does not store or send anything that is written in the files.
+The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, the same three below docs.google.com/a/ (older addresses of companies), and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color, the position and the width of what is painted. The commands for a chart stay in the memory of the open page, so that it can be painted again in other colors. Nothing that is written in the files is stored or sent.
 ```
 
 **Are you using remote code?** No, I am not using remote code.
