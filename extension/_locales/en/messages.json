@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "Dark Mode for Google Sheets™, Google Docs™ & Google Slides™"
+  },
+  "summary": {
+    "message": "Dark theme for menus, cells and pages. Your own colors stay recognizable, and your files are never changed. No account, no tracking."
+  },
+  "short": {
+    "message": "Dark Mode"
+  },
+  "onOff": {
+    "message": "Dark mode"
+  },
+  "shortcut": {
+    "message": "Dark mode on or off"
+  },
+  "cells": {
+    "message": "Cells and pages"
+  },
+  "cellsDark": {
+    "message": "Dark, your colors stay"
+  },
+  "cellsWhite": {
+    "message": "White, only menus dark"
+  },
+  "when": {
+    "message": "When"
+  },
+  "always": {
+    "message": "Always"
+  },
+  "computer": {
+    "message": "When my computer is dark"
+  },
+  "where": {
+    "message": "Where"
+  },
+  "promise": {
+    "message": "Only what you see changes, never your files."
+  },
+  "shortcutIs": {
+    "message": "Shortcut:"
+  },
+  "noShortcut": {
+    "message": "choose one"
+  },
+  "madeBy": {
+    "message": "Made by Shyam"
+  },
+  "report": {
+    "message": "Report a problem"
+  },
+  "loadAgain": {
+    "message": "This file was open before. Load it again once, then it gets dark."
+  },
+  "computerIsLight": {
+    "message": "Your computer is light right now, so your files are light too."
+  },
+  "notHere": {
+    "message": "Dark mode is switched off for this program, see below."
+  }
+}

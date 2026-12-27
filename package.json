@@ -1,0 +1,21 @@
+{
+  "name": "sheets-dark-mode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tests and tools for the extension Dark Mode for Google Sheets. The extension itself has no packages and no build step.",
+  "type": "module",
+  "scripts": {
+    "test": "pnpm test:unit && pnpm test:browser",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:browser": "playwright test",
+    "palette": "node tools/palette.mjs",
+    "look": "node tools/look.mjs",
+    "audit:look": "node tools/audit.mjs",
+    "icons": "node tools/icons.mjs",
+    "pictures": "node tools/pictures.mjs",
+    "zip": "node tools/pack.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

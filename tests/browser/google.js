@@ -1,0 +1,60 @@
+// Small copies of the pages of Google Sheets and Docs. They paint in the same order and with the same commands as the real ones,
+// so the tests need neither the internet nor an account. If Google changes something, `pnpm audit:look` finds it, not these tests.
+
+/** What is painted: position, color, text, color of the text. */
+export const CELLS = [
+  { name: 'plain', at: [0, 0], cell: '#ffffff', text: '#000000' },
+  { name: 'navy header', at: [1, 0], cell: '#1c4587', text: '#ffffff' },
+  { name: 'yellow', at: [2, 0], cell: '#ffd966', text: '#000000' },
+  { name: 'pale green', at: [0, 1], cell: '#d9ead3', text: '#38761d' },
+  { name: 'hidden', at: [1, 1], cell: '#ffffff', text: '#ffffff' },
+  { name: 'red text', at: [2, 1], cell: '#ffffff', text: '#ff0000' },
+];
+export const [WIDTH, HEIGHT] = [120, 40];
+
+export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
+  body { margin: 0; background: #fff; }
+  .docsDarkMode { --from-google: yes; }
+  #docs-chrome { height: 40px; background: var(--gm3-sys-color-surface-container-low, #f8fafd); color: var(--gm3-sys-color-on-surface, #1f1f1f); }
+  .cell-input { width: 100px; height: 20px; background-color: var(--gm3-sys-color-surface, #fff); }
+  #t-formula-bar-input .cell-input { color: var(--gm3-sys-color-on-surface, #1f1f1f); }
+</style></head>
+<body class="docs-gm">
+  <div id="docs-chrome">File Edit View</div>
+  <div id="t-formula-bar-input"><div class="cell-input">=SUM(A1)</div></div>
+  <div id="waffle-grid-container"><style>.ritz .waffle a { color: inherit; } .ritz .waffle .s0 { background-color: #ffffff; color: #000000; } .ritz .waffle .s1 { background-color: #ffd966; color: #000000; border-bottom: 1px solid #000000; }</style>
+    <div class="ritz"><table class="waffle"><tr><td class="s0">A</td><td class="s1">B</td></tr></table></div></div>
+  <canvas id="grid" width="400" height="120"></canvas>
+  <div class="waffle-objwrap-gvizchart"><canvas id="chart" width="100" height="60"></canvas></div>
+  <div class="cell-input" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text</div>
+  <script>
+    const cells = ${JSON.stringify(CELLS)};
+    const context = document.getElementById('grid').getContext('2d');
+    window.painted = 0;
+    function paint() {
+      window.painted += 1;
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 400, 120);
+      for (const { at: [x, y], cell } of cells) if (cell !== '#ffffff') { context.fillStyle = cell; context.fillRect(x * ${WIDTH}, y * ${HEIGHT}, ${WIDTH}, ${HEIGHT}); }
+      context.strokeStyle = 'rgba(31, 31, 31, 0.133)';
+      const lines = new Path2D(); lines.moveTo(0, 100.5); lines.lineTo(400, 100.5); context.stroke(lines);
+      context.font = 'bold 30px Arial';
+      for (const { at: [x, y], text } of cells) { context.fillStyle = text; context.fillText('███', x * ${WIDTH} + 10, y * ${HEIGHT} + 32); }
+      window.stylesAfter = [context.fillStyle, context.strokeStyle];
+    }
+    function paintChart() {
+      const chart = document.getElementById('chart').getContext('2d');
+      chart.clearRect(0, 0, 100, 60);
+      chart.fillStyle = '#ffffff'; chart.fillRect(0, 0, 100, 60);
+      chart.fillStyle = '#4285f4'; chart.fillRect(10, 10, 20, 50);
+    }
+    paint();
+    paintChart();
+    // Google paints again only when the size is really different.
+    let height = document.documentElement.clientHeight;
+    addEventListener('resize', () => { const now = document.documentElement.clientHeight; if (now !== height) { height = now; paint(); } });
+  </script>
+</body></html>`;
+
+export const plain = '<!doctype html><html><head><title>Another page</title></head><body class="docs-gm"><canvas id="grid" width="50" height="50"></canvas><script>const c = document.getElementById("grid").getContext("2d"); c.fillStyle = "#ffffff"; c.fillRect(0, 0, 50, 50);</script></body></html>';

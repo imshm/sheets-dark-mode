@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-text="short"></title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="lib/settings.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" width="32" height="32" alt="">
+    <h1 data-text="short"></h1>
+    <label class="switch"><input type="checkbox" role="switch" id="on"><span></span><b class="only-read" data-text="onOff"></b></label>
+  </header>
+
+  <!-- A small sheet that shows what the settings do -->
+  <div class="sheet" aria-hidden="true">
+    <div class="menus"><i></i><i></i><i></i></div>
+    <div class="cells"><i class="blue"></i><i class="blue"></i><i class="blue"></i><i></i><i class="green"></i><i></i><i></i><i class="yellow"></i><i class="red"></i></div>
+  </div>
+  <p id="hint" role="status" hidden></p>
+
+  <form>
+    <fieldset>
+      <legend data-text="cells"></legend>
+      <label><input type="radio" name="cells" value="true"><span data-text="cellsDark"></span></label>
+      <label><input type="radio" name="cells" value="false"><span data-text="cellsWhite"></span></label>
+    </fieldset>
+    <fieldset>
+      <legend data-text="when"></legend>
+      <label><input type="radio" name="when" value="always"><span data-text="always"></span></label>
+      <label><input type="radio" name="when" value="computer"><span data-text="computer"></span></label>
+    </fieldset>
+    <fieldset class="where">
+      <legend data-text="where"></legend>
+      <label><input type="checkbox" name="spreadsheets"><span>Sheets</span></label>
+      <label><input type="checkbox" name="document"><span>Docs</span></label>
+      <label><input type="checkbox" name="presentation"><span>Slides</span></label>
+    </fieldset>
+  </form>
+
+  <footer>
+    <p data-text="promise"></p>
+    <p><span data-text="shortcutIs"></span> <button type="button" id="shortcut"></button></p>
+    <p><a href="https://imshyam.in" target="_blank" data-text="madeBy"></a><a href="mailto:contact@imshyam.in?subject=Dark%20Mode" target="_blank" data-text="report"></a></p>
+  </footer>
+</body>
+</html>

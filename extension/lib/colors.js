@@ -1,0 +1,153 @@
+// Every color decision of the extension, and nothing else: no page, no storage, no settings.
+// It is a plain script and leaves one name behind, `darkSheetColors`. paint.js takes that away before the page can see it.
+//
+// Colors are changed in OKLCH, because it counts the way eyes do: l is how light a color looks (0 black, 1 white),
+// c is how strong it is, h is which color it is. The hue stays, so a red cell is still a red cell.
+(() => {
+  const PAPER = 0.235; // what white becomes
+  const BRIGHTEST_CELL = 0.47; // no cell is lighter than this, so light text can be read on all of them
+  const TEXT = 0.93; // what black text on white becomes
+  const LINE = 0.72; // the same for lines, they would shine too much
+
+  const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+  const toLinear = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const toGamma = (value) => (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055);
+
+  /** `#1a2b3c` or `rgba(26, 43, 60, 0.5)`, the two forms a canvas uses. Anything else gives null and is left alone. */
+  function parse(color) {
+    if (typeof color !== 'string') return null;
+    const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
+    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+    const numbers = /^rgba?\((\d+), ?(\d+), ?(\d+)(?:, ?([\d.]+))?\)$/.exec(color);
+    return numbers ? [Number(numbers[1]), Number(numbers[2]), Number(numbers[3]), numbers[4] === undefined ? 1 : Number(numbers[4])] : null;
+  }
+
+  function toOklch([red, green, blue]) {
+    const [r, g, b] = [red, green, blue].map((value) => toLinear(value / 255));
+    const long = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const medium = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const short = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const l = 0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short;
+    const a = 1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short;
+    const bb = 0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short;
+    const c = Math.hypot(a, bb);
+    return { l, c: c < 0.0004 ? 0 : c, h: Math.atan2(bb, a) };
+  }
+
+  function toLinearRgb(l, c, h) {
+    const a = c * Math.cos(h);
+    const b = c * Math.sin(h);
+    const long = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const medium = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const short = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+      4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short,
+      -1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short,
+      -0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short,
+    ];
+  }
+
+  /** A screen cannot show every strong color at every lightness. Then the color gets weaker, the lightness and the hue stay. */
+  function toCss(l, c, h, alpha) {
+    const shows = (strength) => toLinearRgb(l, strength, h).every((value) => value > -0.0005 && value < 1.0005);
+    let strength = c;
+    if (!shows(c)) {
+      let low = 0;
+      let high = c;
+      for (let i = 0; i < 14; i += 1) {
+        strength = (low + high) / 2;
+        if (shows(strength)) low = strength; else high = strength;
+      }
+      strength = low;
+    }
+    const rgb = toLinearRgb(l, strength, h).map((value) => Math.round(clamp(toGamma(Math.max(0, value))) * 255));
+    return alpha < 1 ? `rgba(${rgb.join(', ')}, ${alpha})` : `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  /** 1 for yellow, 0 for everything that is far from it. Dark yellow looks brown, so yellow has to stay lighter than the rest. */
+  const yellow = (h) => Math.max(0, Math.cos(h - 1.68)) ** 3;
+
+  /**
+   * How light a cell gets. Light cells turn dark, and the stronger their color, the more of it stays visible.
+   * Dark cells stay as they are. In between it goes over smoothly, so a color scale stays in order.
+   */
+  function cellLightness({ l, c, h }) {
+    const colored = clamp((c - 0.012) / 0.04);
+    const kept = Math.max(l, 0.31 * colored); // the darkest reds and blues would disappear on dark paper
+    const turned = PAPER + (1 - l) * 0.56 + c * (0.42 + 0.9 * yellow(h));
+    const step = clamp((l - 0.42) / 0.26);
+    return Math.min(BRIGHTEST_CELL + 0.035 * yellow(h) * colored, kept + (turned - kept) * step * step * (3 - 2 * step));
+  }
+
+  /** Pale colors need more strength to be seen on dark paper, strong ones would shine. */
+  const cellStrength = (c) => c * Math.max(0.85, 1.5 - 3.6 * c);
+
+  /** How different two colors look: 0 is the same, 1 is black and white. Yellow on white is different, although both are light. */
+  const distance = (one, two) => clamp(Math.hypot(one.l - two.l, 1.6 * (one.c * Math.cos(one.h) - two.c * Math.cos(two.h)), 1.6 * (one.c * Math.sin(one.h) - two.c * Math.sin(two.h))));
+
+  /** How light a text or a line gets on a cell. It keeps its distance to the cell, so hidden text stays hidden. */
+  function inkLightness(ink, cell, after, most) {
+    const apart = distance(ink, cell);
+    if (ink.l > cell.l) return after + (Math.max(ink.l, after) - after) * clamp(apart / 0.24);
+    return after + (most - after) * (1 - (1 - apart) ** 2.4) - ink.c * 0.4 * clamp(apart * 3);
+  }
+
+  const memory = new Map();
+  function remember(key, make) {
+    let value = memory.get(key);
+    if (value === undefined) {
+      if (memory.size >= 6000) memory.clear();
+      value = make();
+      memory.set(key, value);
+    }
+    return value;
+  }
+
+  const cellOf = (color) => remember(`cell ${color}`, () => {
+    const rgba = parse(color);
+    if (!rgba) return null;
+    const before = toOklch(rgba);
+    const after = cellLightness(before);
+    return { before, after, css: rgba[3] === 0 ? color : toCss(after, cellStrength(before.c), before.h, rgba[3]) };
+  });
+
+  /** The color of a cell, a page or another area. */
+  const ground = (color) => (typeof color === 'string' ? cellOf(color)?.css ?? color : color);
+
+  function onCell(kind, most) {
+    return (color, under = '#ffffff') => {
+      if (typeof color !== 'string') return color;
+      return remember(`${kind} ${color} ${under}`, () => {
+        const rgba = parse(color);
+        if (!rgba || rgba[3] === 0) return color;
+        const before = toOklch(rgba);
+        const cell = cellOf(under) ?? cellOf('#ffffff');
+        return toCss(clamp(inkLightness(before, cell.before, cell.after, most)), before.c, before.h, rgba[3]);
+      });
+    };
+  }
+
+  /** The color of a text on a cell that had the color `under`. */
+  const ink = onCell('text', TEXT);
+  /** The same for a line. */
+  const line = onCell('line', LINE);
+
+  /** The color of a small sign or of a part of a chart: strong colors are fine on dark paper, only dark and pale ones change. */
+  const mark = (color) => {
+    const cell = typeof color === 'string' ? cellOf(color) : null;
+    if (!cell) return color;
+    const { l, c } = cell.before;
+    if (l < 0.45) return ink(color);
+    return c >= 0.06 && l <= 0.9 ? color : cell.css;
+  };
+
+  /** For the tests: what a color looks like. `y` is the brightness that contrast is counted with. */
+  const look = (color) => {
+    const rgba = parse(color);
+    const { l, c, h } = toOklch(rgba);
+    const [r, g, b] = rgba.map((value) => toLinear(value / 255));
+    return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: 0.2126 * r + 0.7152 * g + 0.0722 * b };
+  };
+
+  globalThis.darkSheetColors = { ground, ink, line, mark, look, remembered: () => memory.size };
+})();

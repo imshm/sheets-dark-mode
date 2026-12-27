@@ -1,0 +1,58 @@
+const { complete, darkParts, programOf } = globalThis.darkSheetSettings;
+const text = (name, ...values) => chrome.i18n.getMessage(name, values);
+const computer = matchMedia('(prefers-color-scheme: dark)');
+const hint = document.getElementById('hint');
+const on = document.getElementById('on');
+const form = document.querySelector('form');
+let settings;
+
+document.documentElement.lang = chrome.i18n.getUILanguage();
+for (const element of document.querySelectorAll('[data-text]')) element.textContent = text(element.dataset.text);
+
+/** What stands in the tab behind the popup: a file that is dark or could be, one that needs to be loaded again, or something else. */
+async function whatIsOpen() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // Chrome tells the address only for the pages this extension works on.
+  const program = tab?.url ? programOf(new URL(tab.url).pathname) : null;
+  if (!program) return { program: null, ready: true };
+  return { program, ready: (await chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null)) === program };
+}
+const open = whatIsOpen();
+
+async function show() {
+  const { program, ready } = await open;
+  on.checked = settings.on;
+  for (const input of form.elements) {
+    if (input.type === 'radio') input.checked = String(settings[input.name]) === input.value;
+    if (input.type === 'checkbox') input.checked = settings[input.name];
+  }
+  // The small sheet shows the file that is open, or a file in Sheets.
+  const parts = darkParts(settings, program ?? 'spreadsheets', computer.matches);
+  document.body.classList.toggle('is-off', !settings.on);
+  document.body.classList.toggle('menus-dark', parts.includes('menus'));
+  document.body.classList.toggle('cells-dark', parts.includes('cells'));
+
+  let say = '';
+  if (settings.on && !ready) say = text('loadAgain');
+  else if (settings.on && settings.when === 'computer' && !computer.matches) say = text('computerIsLight');
+  else if (settings.on && program && !settings[program]) say = text('notHere');
+  hint.textContent = say;
+  hint.hidden = !say;
+}
+
+async function change(name, value) {
+  settings = { ...settings, [name]: value };
+  await chrome.storage.local.set({ [name]: value });
+  show();
+}
+
+on.addEventListener('change', () => change('on', on.checked));
+form.addEventListener('change', ({ target }) => change(target.name, target.type === 'checkbox' ? target.checked : target.name === 'cells' ? target.value === 'true' : target.value));
+computer.addEventListener('change', show);
+chrome.storage.onChanged.addListener(async () => { settings = complete(await chrome.storage.local.get()); show(); });
+
+const shortcut = document.getElementById('shortcut');
+chrome.commands.getAll().then((all) => { shortcut.textContent = all.find(({ name }) => name === 'toggle')?.shortcut || text('noShortcut'); });
+shortcut.addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+
+chrome.storage.local.get().then((saved) => { settings = complete(saved); show(); });

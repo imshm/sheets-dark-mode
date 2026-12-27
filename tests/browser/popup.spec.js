@@ -1,0 +1,60 @@
+import { SHEET, expect, mark, openPopup, test } from './fixtures.js';
+
+const saved = (worker) => worker.evaluate(() => chrome.storage.local.get());
+
+test('the switch changes the file behind the popup, and stays after closing', async ({ context, open, worker }) => {
+  const file = await open();
+  const popup = await openPopup(context, worker, file);
+  await expect(popup.getByRole('switch')).toBeChecked();
+  await popup.getByRole('switch').click();
+  await expect.poll(() => mark(file)).toBe(null);
+  await popup.close();
+  await expect((await openPopup(context, worker, file)).getByRole('switch')).not.toBeChecked();
+});
+
+test('every choice is saved and shown', async ({ context, worker }) => {
+  const popup = await openPopup(context, worker);
+  await popup.getByRole('radio', { name: 'White, only menus dark' }).check();
+  await popup.getByRole('radio', { name: 'When my computer is dark' }).check();
+  await popup.getByRole('checkbox', { name: 'Slides' }).uncheck();
+  expect(await saved(worker)).toEqual({ cells: false, when: 'computer', presentation: false });
+  await popup.reload();
+  await expect(popup.getByRole('radio', { name: 'White, only menus dark' })).toBeChecked();
+  await expect(popup.getByRole('radio', { name: 'When my computer is dark' })).toBeChecked();
+  await expect(popup.getByRole('checkbox', { name: 'Slides' })).not.toBeChecked();
+  await expect(popup.getByRole('checkbox', { name: 'Docs' })).toBeChecked();
+});
+
+test('a broken value in the storage cannot break anything', async ({ context, open, set, worker }) => {
+  await set({ on: 'yes', cells: 7, when: null, spreadsheets: {} });
+  expect(await mark(await open())).toBe('menus cells');
+  await expect((await openPopup(context, worker)).getByRole('switch')).toBeChecked();
+});
+
+test('it says when a file has to be loaded again', async ({ context, worker }) => {
+  const file = await context.newPage();
+  await file.goto('https://docs.google.com/forms/already-open');
+  await file.evaluate((address) => history.pushState({}, '', address), SHEET);
+  const popup = await openPopup(context, worker, file);
+  await expect(popup.getByRole('status')).toHaveText(/Load it again once/);
+});
+
+test('no hint while everything is fine, and one when this program is switched off', async ({ context, open, worker }) => {
+  const popup = await openPopup(context, worker, await open());
+  await expect(popup.locator('#on')).toBeChecked();
+  await expect(popup.locator('#hint')).toBeHidden();
+  await popup.getByRole('checkbox', { name: 'Sheets' }).uncheck();
+  await expect(popup.getByRole('status')).toHaveText(/switched off for this program/);
+});
+
+test('it can be used with the keyboard alone', async ({ context, worker }) => {
+  const popup = await openPopup(context, worker);
+  await expect(popup.getByRole('switch')).toBeChecked();
+  await popup.keyboard.press('Tab');
+  await expect(popup.getByRole('switch')).toBeFocused();
+  await popup.keyboard.press('Space');
+  await expect.poll(async () => (await saved(worker)).on).toBe(false);
+  await popup.keyboard.press('Tab');
+  await popup.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await saved(worker)).cells).toBe(false);
+});

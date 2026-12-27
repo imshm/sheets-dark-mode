@@ -1,0 +1,183 @@
+import '../../extension/lib/colors.js';
+import { SHEET, cellOf, expect, mark, pixel, test } from './fixtures.js';
+import { CELLS } from './google.js';
+
+const { ground, ink } = globalThis.darkSheetColors;
+const original = (one) => ({ cell: one.cell, text: one.text });
+const dark = (one) => ({ cell: ground(one.cell), text: ink(one.text, one.cell) });
+
+test('every cell and every text gets the color from the rules', async ({ open }) => {
+  const page = await open();
+  for (const one of CELLS) expect(await cellOf(page, one), one.name).toEqual(dark(one));
+  expect(page.errors).toEqual([]);
+});
+
+test('white text on a dark cell stays white, hidden text stays hidden', async ({ open }) => {
+  const page = await open();
+  expect((await cellOf(page, CELLS.find(({ name }) => name === 'navy header'))).text).toBe('#ffffff');
+  const hidden = await cellOf(page, CELLS.find(({ name }) => name === 'hidden'));
+  expect(hidden.text).toBe(hidden.cell);
+});
+
+test('the page itself does not notice: its own colors are the same after painting', async ({ open }) => {
+  const page = await open();
+  expect(await page.evaluate(() => window.stylesAfter)).toEqual(['#ff0000', 'rgba(31, 31, 31, 0.133)']);
+});
+
+test('switched off, everything is painted exactly as before', async ({ open, set }) => {
+  await set({ on: false });
+  const page = await open();
+  await expect.poll(() => mark(page)).toBe(null);
+  for (const one of CELLS) await expect.poll(() => cellOf(page, one), one.name).toEqual(original(one));
+  expect(await page.evaluate(() => getComputedStyle(document.getElementById('docs-chrome')).backgroundColor)).toBe('rgb(248, 250, 253)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+});
+
+test('switching changes an open file at once, and back again', async ({ open, set }) => {
+  const page = await open();
+  const plain = CELLS[0];
+  await set({ on: false });
+  await expect.poll(() => cellOf(page, plain)).toEqual(original(plain));
+  await set({ on: true });
+  await expect.poll(() => cellOf(page, plain)).toEqual(dark(plain));
+  await set({ cells: false });
+  await expect.poll(() => cellOf(page, plain)).toEqual(original(plain));
+  expect(await mark(page)).toBe('menus');
+  expect(await page.evaluate(() => getComputedStyle(document.getElementById('docs-chrome')).backgroundColor)).toBe('rgb(27, 27, 27)');
+});
+
+test('after switching, the page has its real size again', async ({ open, set }) => {
+  const page = await open();
+  await set({ on: false });
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => [document.documentElement.clientHeight, Object.hasOwn(document.documentElement, 'clientHeight')])).toEqual([500, false]);
+});
+
+test('a chart keeps its strong colors, and turns around when somebody switches', async ({ open, set }) => {
+  const page = await open();
+  expect(await pixel(page, 20, 30, 'chart')).toBe('#4285f4');
+  expect(await pixel(page, 80, 30, 'chart')).toBe(ground('#ffffff'));
+  const filter = () => page.evaluate(() => document.getElementById('chart').style.filter);
+  expect(await filter()).toBe('');
+  await set({ on: false });
+  await expect.poll(filter).toContain('invert');
+  await set({ on: true });
+  await expect.poll(filter).toBe('');
+});
+
+test('the simple table that comes first has the same colors', async ({ open }) => {
+  const page = await open();
+  const colors = await page.evaluate(() => [...document.querySelectorAll('.waffle td')].map((cell) => { const style = getComputedStyle(cell); return [style.backgroundColor, style.color]; }));
+  const css = (color) => `rgb(${[1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(', ')})`;
+  expect(colors).toEqual([[css(ground('#ffffff')), css(ink('#000000', '#ffffff'))], [css(ground('#ffd966')), css(ink('#000000', '#ffd966'))]]);
+});
+
+test('the box for editing a cell keeps its real colors, so no wrong color can get into a file', async ({ open, set }) => {
+  const page = await open();
+  const editor = () => page.evaluate(() => { const { color, backgroundColor, filter } = getComputedStyle(document.getElementById('waffle-rich-text-editor')); return { color, backgroundColor, turned: filter !== 'none' }; });
+  expect(await editor()).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: true });
+  await set({ cells: false });
+  await expect.poll(editor).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: false });
+  await set({ on: false });
+  await expect.poll(editor).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: false });
+});
+
+for (const [name, address] of [['the list of files', 'https://docs.google.com/spreadsheets/u/0/'], ['a published sheet', 'https://docs.google.com/spreadsheets/d/e/2PACX-1v/pubhtml'], ['the slide show', 'https://docs.google.com/presentation/d/abc/present'], ['a preview', 'https://docs.google.com/document/d/abc/preview'], ['a form', 'https://docs.google.com/forms/d/abc/edit']]) {
+  test(`${name} is left alone`, async ({ open }) => {
+    const page = await open(address);
+    await page.waitForTimeout(300);
+    expect(await mark(page)).toBe(null);
+    expect(await pixel(page, 5, 5)).toBe('#ffffff');
+  });
+}
+
+for (const address of [SHEET, 'https://docs.google.com/spreadsheets/u/1/d/abc/edit', 'https://docs.google.com/document/d/abc/edit?tab=t.0', 'https://docs.google.com/presentation/d/abc/edit#slide=id.p']) {
+  test(`works at ${address}`, async ({ open }) => {
+    expect(await mark(await open(address))).toBe('menus cells');
+  });
+}
+
+test('each program can be switched off alone', async ({ open, set }) => {
+  await set({ document: false });
+  const doc = await open('https://docs.google.com/document/d/abc/edit');
+  await expect.poll(() => mark(doc)).toBe(null);
+  expect(await mark(await open())).toBe('menus cells');
+});
+
+test.describe('while the computer is light', () => {
+  test.use({ colorScheme: 'light' });
+  test('"like my computer" stays light and follows when the computer gets dark', async ({ open, set }) => {
+    await set({ when: 'computer' });
+    const page = await open();
+    await expect.poll(() => mark(page)).toBe(null);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => mark(page)).toBe('menus cells');
+  });
+});
+
+test('the class of Google comes back when Google takes it away, without an endless loop', async ({ open, set }) => {
+  const page = await open();
+  const has = () => page.evaluate(() => document.body.classList.contains('docsDarkMode'));
+  expect(await has()).toBe(true);
+  await page.evaluate(() => document.body.classList.remove('docsDarkMode'));
+  await expect.poll(has).toBe(true);
+  const changes = await page.evaluate(async () => { let count = 0; new MutationObserver((all) => { count += all.length; }).observe(document.body, { attributes: true }); await new Promise((done) => { setTimeout(done, 300); }); return count; });
+  expect(changes).toBe(0);
+  await set({ on: false });
+  await expect.poll(has).toBe(false);
+});
+
+test('when Google itself is set to dark, switching us off does not touch that', async ({ open, set }) => {
+  await set({ on: false });
+  const page = await open();
+  await page.evaluate(() => document.body.classList.add('docsDarkMode'));
+  await set({ on: true });
+  await expect.poll(() => mark(page)).toBe('menus cells');
+  await set({ on: false });
+  await expect.poll(() => mark(page)).toBe(null);
+  expect(await page.evaluate(() => document.body.classList.contains('docsDarkMode'))).toBe(true);
+});
+
+test('the next file starts dark before any script of the page runs', async ({ context, open, set }) => {
+  await set({ on: true });
+  await (await open()).close();
+  const page = await context.newPage();
+  await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { window.atStart = document.documentElement.getAttribute('data-dark-mode-for-sheets'); }); });
+  await page.goto(SHEET);
+  expect(await page.evaluate(() => window.atStart)).toBe('menus cells');
+  expect(await page.evaluate(() => window.painted)).toBe(1); // painted once, in the right colors
+});
+
+test('the paint functions still behave like the real ones', async ({ open }) => {
+  const page = await open();
+  expect(await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d');
+    const errors = [() => context.fillRect(1), () => context.fillText('a')].map((wrong) => { try { wrong(); return 'no error'; } catch (error) { return error.constructor.name; } });
+    context.fillStyle = context.createLinearGradient(0, 0, 10, 0);
+    context.fillRect(0, 0, 10, 10); // a gradient is left alone
+    context.fillText('without a place', NaN, NaN);
+    return { errors, name: context.fillRect.name, traces: Object.keys(window).filter((key) => /dark/i.test(key)) };
+  })).toEqual({ errors: ['TypeError', 'TypeError'], name: 'fillRect', traces: [] });
+});
+
+test('painting stays fast', async ({ open }) => {
+  const page = await open();
+  const time = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2560; canvas.height = 1300;
+    document.body.append(canvas);
+    const context = canvas.getContext('2d');
+    const run = () => { const start = performance.now(); for (let i = 0; i < 6000; i += 1) { context.fillStyle = i % 3 ? '#ffd966' : '#ffffff'; context.fillRect((i % 40) * 60, (i % 60) * 20, 60, 20); context.fillStyle = '#000000'; context.fillText('123', (i % 40) * 60 + 4, (i % 60) * 20 + 15); } return performance.now() - start; };
+    run();
+    return Math.min(run(), run(), run());
+  });
+  // 12,000 commands are about ten full pages of a big sheet
+  expect(time).toBeLessThan(120);
+});
+
+test('nothing is asked from the internet', async ({ context, open, set }) => {
+  await open();
+  await set({ on: false });
+  await open();
+  expect(context.asked).toEqual([]);
+});

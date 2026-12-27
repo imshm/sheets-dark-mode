@@ -1,0 +1,73 @@
+:root {
+  --paper: #17181c;
+  --card: #24262c;
+  --line: #3a3d46;
+  --text: #ececef;
+  --quiet: #a9adb8;
+  --moon: #f4b731;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  width: 320px;
+  padding: 16px;
+  background: var(--paper);
+  color: var(--text);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+header { display: flex; align-items: center; gap: 10px; }
+header img { image-rendering: pixelated; }
+h1 { flex: 1; font-size: 17px; font-weight: 650; }
+
+/* ---------------------------------------------------------------- the switch */
+.switch { position: relative; width: 52px; height: 30px; cursor: pointer; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 99px; background: var(--card); pointer-events: none; transition: background 0.16s ease-out, border-color 0.16s ease-out; }
+.switch span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--quiet); transition: transform 0.16s ease-out, background 0.16s ease-out; }
+.switch input:checked + span { border-color: var(--moon); background: var(--moon); }
+.switch input:checked + span::after { transform: translateX(22px); background: #1b2040; }
+
+/* ---------------------------------------------------------------- the small sheet */
+.sheet { margin-top: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.menus { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 10px; background: #f0f4f9; }
+.menus i { width: 26px; height: 5px; border-radius: 9px; background: #7d828c; }
+.cells { display: grid; grid-template: repeat(3, 19px) / repeat(3, 1fr); gap: 1px; background: #d9dbe0; }
+.cells i { background: #fff; }
+.cells .blue { background: #4a86e8; }
+.cells .green { background: #b6d7a8; }
+.cells .yellow { background: #ffd966; }
+.cells .red { background: #ea9999; }
+.sheet * { transition: background 0.16s ease-out; }
+.menus-dark .menus { background: #1b1b1b; }
+.menus-dark .menus i { background: #c4c7c5; }
+.cells-dark .cells { background: #383a40; }
+.cells-dark .cells i { background: #1e1e1e; }
+.cells-dark .cells .blue { background: #2a5fb4; }
+.cells-dark .cells .green { background: #2f511f; }
+.cells-dark .cells .yellow { background: #6f5800; }
+.cells-dark .cells .red { background: #80292f; }
+
+#hint { margin-top: 12px; padding: 9px 12px; border-radius: 9px; background: #3a3014; color: #ffe2a0; font-size: 13px; }
+
+/* ---------------------------------------------------------------- what can be chosen */
+fieldset { display: flex; gap: 6px; margin-top: 14px; padding: 0; border: 0; }
+legend { margin-bottom: 6px; padding: 0; color: var(--quiet); font-size: 12.5px; }
+fieldset label { position: relative; flex: 1; cursor: pointer; }
+fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+fieldset span { display: grid; place-items: center; height: 100%; min-height: 36px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--card); text-align: center; line-height: 1.25; transition: border-color 0.12s ease-out, background 0.12s ease-out; }
+fieldset input:hover + span { border-color: #6b7080; }
+fieldset input:checked + span { border-color: var(--moon); background: #34301f; color: #ffe9b8; }
+input:focus-visible + span, button:focus-visible, a:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+.is-off form, .is-off .sheet { opacity: 0.55; }
+
+footer { display: grid; gap: 7px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 12.5px; }
+footer p:last-child { display: flex; justify-content: space-between; }
+a { color: var(--text); text-underline-offset: 2px; }
+button { padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+button:hover { border-color: #6b7080; }
+
+.only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

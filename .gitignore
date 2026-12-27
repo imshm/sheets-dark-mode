@@ -1,0 +1,12 @@
+.idea/
+.DS_Store
+node_modules/
+test-results/
+playwright-report/
+dist/
+.env
+.env.*
+*.pem
+*.key
+CLAUDE.local.md
+.claude/settings.local.json
