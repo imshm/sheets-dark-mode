@@ -197,6 +197,13 @@
     --ws-sys-color-premium-text-gradient02: #86a4ff;
   }
 
+  /* While a text is copied, all colors have to be right at once. page.js sets this for one moment. */
+  html[data-dark-mode-for-sheets-at-once] *,
+  html[data-dark-mode-for-sheets-at-once] *::before,
+  html[data-dark-mode-for-sheets-at-once] *::after {
+    transition: none !important;
+  }
+
   /* ---------------------------------------------------------------- what has its own light color */
 
   /* Google writes "the color of white paper" for these texts, but they stand on a strong or dark color: names of people, buttons in the print window */
@@ -214,14 +221,14 @@
     color: #ffe07c !important; /* the sign "External" beside a person */
   }
   /* The bar with a message is light in the dark, also its links under the mouse have to fit */
-  html[data-dark-mode-for-sheets] .jfk-butterBar :is(.docs-butterbar-link, .docs-butterbar-link-no-pad, .docs-butterbar-dismiss, .docs-butterbar-butter-action):hover {
+  html[data-dark-mode-for-sheets] .jfk-butterBar :is(.docs-butterbar-link, .docs-butterbar-link-no-pad, .docs-butterbar-dismiss, .docs-butterbar-butter-action:not(.button-disabled)):hover {
     color: #0b57d0 !important;
   }
   html[data-dark-mode-for-sheets] .waffle-import-custom-function-view-script button {
     color: #c4c7c5;
   }
   /* The hint in an empty field has no color from Google, only the usual grey of Chrome. Without any weight, so every rule of Google counts more. */
-  :where(html[data-dark-mode-for-sheets]) :where(input, textarea)::placeholder {
+  :where(html[data-dark-mode-for-sheets]) :where(input, textarea):where(:not(.input-box *, .cell-input *))::placeholder {
     color: #9aa0a6;
   }
   /* The other way round: these places of Slides are dark also without us */
@@ -295,7 +302,7 @@
   }
 
   /* Small signs that are dark pictures. menus.js handles the ones that stand in a style rule, these stand in the page or in a file. */
-  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-charttype-select-icon > svg, .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)), [class*="docs-icon-autofit"], .docs-sheet-status-avs .goog-flat-menu-button-dropdown, .docs-sheet-active-tab .docs-sheet-tab-dropdown) {
+  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-charttype-select-icon > svg, .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)), [class*="docs-icon-autofit"], .docs-sheet-status-avs .goog-flat-menu-button-dropdown, .docs-sheet-active-tab :is(.docs-sheet-tab-dropdown, .docs-icon-locked, .docs-icon-database, .docs-sheet-timeline-icon), .docs-callout-warning > :is(.docs-icon, .docs-icon-img)) {
     filter: invert(1) hue-rotate(180deg); /* some of them are green or blue, and that they stay */
   }
   /* the same for signs that lie on the cells: with white cells they have to stay dark */

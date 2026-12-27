@@ -10,7 +10,7 @@ It shows Google Sheets, Google Docs and Google Slides in dark colors. For that i
 
 ## What it sees
 
-To paint a cell or a page in another color, the extension gets each paint command of the page just before it is carried out: a color, a place, and for text also the letters. It uses the color and the place. Chrome is also asked how wide a text is, to find the cell it stands on. The letters themselves are passed on to Chrome and are not looked at, stored or sent.
+To paint a cell or a page in another color, the extension gets each paint command of the page just before it is carried out: a color, a place, and for text also the letters. It uses the color and the place. Chrome is also asked how wide a text is, to find the cell it stands on. The letters themselves are passed on to Chrome and are not looked at, stored or sent. Google paints a chart only once, so the paint commands of a chart stay in the memory of the open page until it is closed. With them the chart gets its real colors back when you print it or switch the extension off.
 
 ## What it saves
 

@@ -158,8 +158,16 @@
     return cell.before.l < (cell.before.c < 0.06 ? 0.7 : 0.45) ? ink(color) : cell.css;
   };
 
-  /** The color of a line in a chart: the grid is grey and gets quiet, a line with a color says something, like a bar. */
-  const chartLine = (color) => ((typeof color === 'string' ? cellOf(color)?.before.c : 0) >= 0.06 ? mark(color) : line(color));
+  /** The color of a line in a chart: the grid is grey and gets quiet, a line with a color says something, like a bar. But it is thin, so a dark blue one gets lighter. */
+  const chartLine = (color) => {
+    const cell = typeof color === 'string' ? cellOf(color) : null;
+    if (!cell || cell.before.c < 0.06) return line(color);
+    return remember(`chart line ${color}`, () => {
+      let after = mark(color);
+      for (let { l } = look(after); contrast(after, ground('#ffffff')) < 3 && l < 0.9; l += 0.02) after = as(color, l);
+      return after;
+    });
+  };
 
   /** The color of a small sign on a cell, like a checkbox. */
   const sign = (color, under) => {

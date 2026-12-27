@@ -1,6 +1,7 @@
 // Sheets and Docs paint cells, pages and text on a canvas. This script runs in the page itself, before Google's own scripts,
 // and changes the color of each paint command just before it is carried out.
-// What a file says is not read or kept: Chrome is only asked how wide a text is, to find the cell it stands on.
+// What a file says is not read: Chrome is only asked how wide a text is, to find the cell it stands on. Nothing is stored or sent. Only the paint
+// commands of a chart stay in the memory of the page while the chart is on it, because Google paints it just once.
 // Only canvases that are on the page are changed. Google prepares pictures and drawings on others, those could end up in a file.
 (() => {
   const colors = globalThis.darkSheetColors;
@@ -214,6 +215,70 @@
     return (colors.contrast(color, after) >= colors.contrast(turned, after)) !== isHalo ? color : turned;
   }
 
+  // ---------------------------------------------------------------- charts a second time
+
+  /**
+   * Google paints a chart only once, not again when somebody switches. So the commands for it are kept, and carried out again in the other colors.
+   * Only that brings back the real colors exactly, and they have to be exact: on paper, and under the pipette for an own color.
+   */
+  const STATE = ['fillStyle', 'strokeStyle', 'globalAlpha', 'globalCompositeOperation', 'filter', 'lineWidth', 'lineCap', 'lineJoin', 'miterLimit', 'lineDashOffset', 'font', 'textAlign', 'textBaseline', 'direction', 'letterSpacing', 'wordSpacing', 'fontKerning', 'fontStretch', 'fontVariantCaps', 'textRendering', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY', 'imageSmoothingEnabled'];
+  const MOST = 5000; // commands. A chart with more of them is only turned around with a filter.
+  const charts = new WeakMap(); // of a canvas
+  let isRepeating = false;
+
+  function keepForChart(context, name, given) {
+    const { canvas } = context;
+    if (isRepeating || kindOf(canvas) !== 'chart') return;
+    let chart = charts.get(canvas);
+    const clearsAll = () => { const [left, top, right, bottom] = boxOnCanvas(context, ...given); return left <= 0 && top <= 0 && right >= canvas.width && bottom >= canvas.height; };
+    if (!chart || chart.width !== canvas.width || chart.height !== canvas.height || name === 'reset' || (name === 'clearRect' && given.length >= 4 && clearsAll())) {
+      charts.set(canvas, chart = { width: canvas.width, height: canvas.height, commands: [] });
+    }
+    if (!chart.commands || name === 'reset') return;
+    let all = given;
+    if (['fill', 'stroke', 'clip'].includes(name) && !(given[0] instanceof Path2D)) {
+      const trace = traces.get(context);
+      if (!trace?.copy) return; // an empty path
+      if (trace.at !== String(context.getTransform())) chart.commands = null; // the path was begun somewhere else, a copy would lie at the wrong place
+      all = [new Path2D(trace.copy), ...given];
+    }
+    // What another canvas or a list of pixels shows now, nobody knows later.
+    const isGone = name === 'putImageData' || (name === 'drawImage' && !(given[0] instanceof HTMLImageElement || given[0] instanceof ImageBitmap));
+    if (isGone || chart.commands?.length >= MOST) chart.commands = null;
+    chart.commands?.push({ name, given: all, state: Object.fromEntries(STATE.map((one) => [one, context[one]])), dash: context.getLineDash(), at: context.getTransform() });
+  }
+
+  /** Paints a chart again from its commands, in the colors that count now. Says if that was possible. */
+  function repeatChart(canvas) {
+    const chart = charts.get(canvas);
+    if (!chart?.commands || chart.width !== canvas.width || chart.height !== canvas.height) return false;
+    const context = canvas.getContext('2d');
+    let open = 0;
+    isRepeating = true;
+    try {
+      context.save();
+      context.resetTransform();
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      for (const { name, given, state, dash, at } of chart.commands) {
+        if (name === 'save') {
+          context.save();
+          open += 1;
+        } else if (name === 'restore') {
+          if (open > 0) { context.restore(); open -= 1; }
+        } else {
+          Object.assign(context, state);
+          context.setLineDash(dash);
+          context.setTransform(at);
+          context[name](...given); // our own functions, they know the right colors
+        }
+      }
+    } finally {
+      for (; open >= 0; open -= 1) context.restore();
+      isRepeating = false;
+    }
+    return true;
+  }
+
   // ---------------------------------------------------------------- the new colors
 
   const LINE = 3; // a rectangle this thin is a line, not a cell
@@ -266,18 +331,19 @@
 
   // ---------------------------------------------------------------- in front of the real functions
 
-  /** Puts a new function in front of an old one, with the same name and the same arguments. */
+  /** Puts a new function in front of an old one, with the same name and the same arguments. `make` gets the old one and its name. */
   function replace(prototype, name, make) {
     const real = prototype[name];
     if (typeof real !== 'function') return;
-    const value = make(real);
+    const value = make(real, name);
     Object.defineProperties(value, { name: { value: name }, length: { value: real.length } });
     Object.defineProperty(prototype, name, { configurable: true, enumerable: true, writable: true, value });
   }
 
   /** The real function paints, only with another color. After that the page finds its own color again. */
-  const recolor = (property, newColor) => (real) => function (...given) {
+  const recolor = (property, newColor) => (real, name) => function (...given) {
     isPainted = true;
+    keepForChart(this, name, given);
     if (!on || !isChanged(this.canvas)) return Reflect.apply(real, this, given);
     const before = this[property];
     const after = typeof before === 'string' ? newColor(this, before, ...given) : before;
@@ -321,7 +387,8 @@
     context.restore();
   }
 
-  const writer = (property) => (real) => function (...given) {
+  const writer = (property) => (real, name) => function (...given) {
+    keepForChart(this, name, given);
     const before = this[property];
     if (!on || typeof before !== 'string' || given.length < 3 || !isChanged(this.canvas)) return Reflect.apply(real, this, given);
     const [text, x, y] = given;
@@ -351,7 +418,8 @@
   replace(context2d, 'stroke', recolor('strokeStyle', lineColor));
   replace(context2d, 'strokeRect', recolor('strokeStyle', (context, color) => (kindOf(context.canvas) === 'chart' ? colors.chartLine(color) : colors.line(color))));
 
-  replace(context2d, 'clearRect', (real) => function clearRect(...given) {
+  replace(context2d, 'clearRect', (real, name) => function clearRect(...given) {
+    keepForChart(this, name, given);
     const kind = kindOf(this.canvas);
     if (kind === 'chart') chartIsPainted(this.canvas);
     else if (on && kind === 'cells' && given.length >= 4) putGround(this, '#ffffff', ...given);
@@ -361,7 +429,8 @@
   // Drawings and pictures without a background are made for white paper, black lines would disappear. So they get the paper under them.
   // Not when a text or another picture is there already, that would be hidden. And not when Google fades a picture, like a watermark.
   const SMALLEST_PICTURE = 32; // smaller ones are signs, a white box would look odd
-  replace(context2d, 'drawImage', (real) => function drawImage(picture, ...place) {
+  replace(context2d, 'drawImage', (real, name) => function drawImage(picture, ...place) {
+    keepForChart(this, name, [picture, ...place]);
     const isPicture = picture instanceof HTMLImageElement || picture instanceof ImageBitmap;
     if (on && isPicture && this.globalAlpha === 1 && this.filter === 'none' && kindOf(this.canvas) === 'cells') {
       const [x, y, width = picture.width, height = picture.height] = place.length === 8 ? place.slice(4) : place;
@@ -384,12 +453,16 @@
   for (const [name, step] of Object.entries(STEPS)) {
     for (const prototype of [Path2D.prototype, context2d]) {
       replace(prototype, name, (real) => function (...given) {
-        if (on) {
+        const isOfChart = prototype === context2d && kindOf(this.canvas) === 'chart';
+        if (on || isOfChart) {
           let trace = traces.get(this);
           if (!trace) traces.set(this, trace = new Trace());
           step(trace, ...given);
           // The own path of a context cannot be asked later, so a chart gets a copy of it.
-          if (prototype === context2d && kindOf(this.canvas) === 'chart') Reflect.apply(realPath[name], trace.copy ??= new Path2D(), given);
+          if (isOfChart) {
+            trace.at ??= String(this.getTransform());
+            Reflect.apply(realPath[name], trace.copy ??= new Path2D(), given);
+          }
         }
         return Reflect.apply(real, this, given);
       });
@@ -399,6 +472,17 @@
     traces.delete(this);
     return Reflect.apply(real, this, given);
   });
+  replace(context2d, 'closePath', (real) => function closePath(...given) {
+    const copy = traces.get(this)?.copy;
+    if (copy) Reflect.apply(realPath.closePath, copy, given);
+    return Reflect.apply(real, this, given);
+  });
+  for (const command of ['save', 'restore', 'clip', 'putImageData', 'reset']) {
+    replace(context2d, command, (real, name) => function (...given) {
+      keepForChart(this, name, given);
+      return Reflect.apply(real, this, given);
+    });
+  }
 
   // ---------------------------------------------------------------- the box for editing a cell
 
@@ -425,16 +509,19 @@
 
   // ---------------------------------------------------------------- the first moment, and when somebody switches
 
-  /** Charts are painted once and not again when somebody switches. Until Google paints them the next time, a filter turns them around. */
   const darkCharts = new WeakSet();
   function chartIsPainted(canvas) {
     if (on) darkCharts.add(canvas); else darkCharts.delete(canvas);
     canvas.style.filter = '';
     chartParts.delete(canvas);
   }
+  /** When the commands of a chart are not known, because it is older than this script for example, a filter turns it around until Google paints it the next time. */
   function turnCharts() {
     const turned = on ? 'invert(0.88) hue-rotate(180deg)' : 'invert(1) hue-rotate(180deg) brightness(1.14)';
-    for (const canvas of document.querySelectorAll(`${CHART} canvas`)) canvas.style.filter = darkCharts.has(canvas) === on ? '' : turned;
+    for (const canvas of document.querySelectorAll(`${CHART} canvas`)) {
+      if (darkCharts.has(canvas) !== on) repeatChart(canvas);
+      canvas.style.filter = darkCharts.has(canvas) === on ? '' : turned;
+    }
   }
 
   /** Until the cells are painted, Sheets shows a simple table instead. Its colors stand in a style element, they get the same change. */
@@ -494,14 +581,29 @@
 
   // The pipette for a color of one's own reads the screen, and the color goes into the file. So the real colors are on the screen until it is chosen.
   if (window.EyeDropper) {
+    const REAL_COLORS = `${MARK}-real-colors`; // page.js switches everything off while this is there
+    const wait = (time) => new Promise((done) => { setTimeout(done, time); });
+    let calls = 0;
+    let ourOwn = null;
     replace(EyeDropper.prototype, 'open', (real) => async function open(...given) {
-      if (!on) return Reflect.apply(real, this, given);
-      page.setAttribute(`${MARK}-real-colors`, '');
+      if (!on && !calls) return Reflect.apply(real, this, given);
+      calls += 1; // two clicks are two calls, Chrome refuses the second one
+      page.setAttribute(REAL_COLORS, '');
       try {
-        await new Promise((done) => { setTimeout(done, 700); }); // Chrome takes its picture of the screen at the start, all has to be painted by then
+        await wait(50);
+        if (page.hasAttribute(MARK)) { // nobody has answered: somebody has removed the extension while this file was open
+          ourOwn = page.getAttribute(MARK);
+          page.removeAttribute(MARK);
+        }
+        await wait(650); // Chrome takes its picture of the screen at the start, all has to be painted by then
         return await Reflect.apply(real, this, given);
       } finally {
-        page.removeAttribute(`${MARK}-real-colors`);
+        calls -= 1;
+        if (!calls) {
+          page.removeAttribute(REAL_COLORS);
+          if (ourOwn) page.setAttribute(MARK, ourOwn);
+          ourOwn = null;
+        }
       }
     });
   }

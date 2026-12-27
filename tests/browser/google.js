@@ -32,6 +32,8 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   .main-button { background-color: var(--gm3-sys-color-tertiary, #146c2e); color: var(--gm3-sys-color-on-primary, #fff); }
   .main-button.under-the-mouse { background-color: rgb(25, 134, 57); color: var(--gm3-sys-color-on-primary, #fff); }
   .main-button.chosen { background-color: rgb(79, 158, 103); color: var(--gm3-sys-color-on-primary, #fff); }
+  #docs-spellcheckslidingdialog-button-change { background: var(--gm3-sys-color-tertiary, #146c2e); color: var(--gm3-sys-color-on-primary, #fff); }
+  #docs-spellcheckslidingdialog-button-change.jfk-button-hover { background: rgb(25, 134, 57); }
   .ritzImportFileDialog { color: rgb(57, 57, 57); }
   .help-me-write { background: linear-gradient(90deg, rgb(211, 227, 253), rgb(132, 196, 255)); }
   .org-chart { background: -webkit-gradient(linear, 0% 0%, 0% 100%, from(rgb(237, 247, 255)), to(rgb(205, 231, 238))); }
@@ -70,7 +72,7 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
     <div class="ritz"><table class="waffle"><tr><td class="s0">A</td><td class="s1">B</td></tr></table></div></div>
   <canvas id="grid" width="400" height="120"></canvas>
   <div class="waffle-objwrap-gvizchart"><canvas id="chart" width="100" height="60"></canvas></div>
-  <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p><p class="jfk-textinput">Field</p></div><p class="panel">Panel</p><p><b class="main-button">Done</b> <b class="main-button under-the-mouse">Done</b> <b class="main-button chosen">Done</b> <i class="ritzImportFileDialog">Import</i> <i class="help-me-write">Help</i> <i class="org-chart">Asha</i> <i class="shining">New</i> <i class="color-picker-saturation">x</i></p><div class="people">Asha <b class="chosen">Ben</b> <i class="given">Chen</i></div><i class="icon black"></i><i class="icon grey"></i><i class="icon colorful"></i><i class="icon colorswatch"></i><p class="title stronger">Late</p><i class="colorswatch">x</i>
+  <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p><p class="jfk-textinput">Field</p></div><p class="panel">Panel</p><p><b class="main-button">Done</b> <b class="main-button under-the-mouse">Done</b> <b class="main-button chosen">Done</b> <b id="docs-spellcheckslidingdialog-button-change" class="jfk-button-hover">Change</b> <i class="ritzImportFileDialog">Import</i> <i class="help-me-write">Help</i> <i class="org-chart">Asha</i> <i class="shining">New</i> <i class="color-picker-saturation">x</i></p><div class="people">Asha <b class="chosen">Ben</b> <i class="given">Chen</i></div><i class="icon black"></i><i class="icon grey"></i><i class="icon colorful"></i><i class="icon colorswatch"></i><p class="title stronger">Late</p><i class="colorswatch">x</i>
   <div class="input-box" id="frame" style="color: rgb(0, 0, 0); background-color: rgb(255, 255, 255)"><div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text <a href="https://example.com" class="waffle-rich-text-link">link</a> <a href="https://example.com" id="plain-link">link</a> <b>bold</b> <span class="smart">chip</span> <span class="default-formula-text-color">=1</span> <span class="number">2</span></div></div>
   <div class="cell-input" id="closed-editor">closed <span class="smart">chip</span></div>
   <p><a href="https://example.com" id="link-in-a-window">link</a></p>

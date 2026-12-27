@@ -102,7 +102,8 @@
       if (after !== before) write(property, name ? `var(${name}, ${after})` : after, from);
       return before;
     };
-    const isMainButton = /--gm3-sys-color-on-primary\b/.test(style.getPropertyValue('color'));
+    // In the spelling window, the rules for the mouse and the focus say nothing about the text.
+    const isMainButton = /--gm3-sys-color-on-primary\b/.test(style.getPropertyValue('color')) || selectorText.includes('spellcheckslidingdialog-button-change');
     const area = change('background-color', isMainButton ? mainButton : darkArea);
     // A dark or strong button keeps its color, so the text on it stays as well.
     const staysAsItIs = area && alphaOf(area) > 0.5 && look(area).l < 0.6;
@@ -110,7 +111,7 @@
       for (const property of ['color', 'fill', 'stroke']) change(property, darkInk);
       for (const property of ['background-image', 'content']) {
         const before = style.getPropertyValue(property);
-        if (TURN_AROUND.test(before)) write('filter', 'invert(0.72) hue-rotate(180deg)', property);
+        if (TURN_AROUND.test(before)) write('filter', 'invert(0.72) hue-rotate(180deg) saturate(2)', property);
         let after = DARK_ICON.test(selectorText) ? before : lightIcons(lightPicture(before));
         if (!NO_BACKGROUND.test(selectorText)) after = darkGradient(after);
         if (after !== before) write(property, after);

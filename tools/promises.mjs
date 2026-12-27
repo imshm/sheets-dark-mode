@@ -3,6 +3,7 @@
 // 1. The paper is exactly the same when Google prints.
 // 2. Chrome's own print menu prints the cells in their real colors, and the page has no dark background on paper.
 // 3. In the box for editing a cell every style is exactly the one of Google, because Sheets saves these colors in the file.
+// 4. On paper a chart is exactly the original too.
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { FILES } from './google.mjs';
@@ -104,11 +105,25 @@ const editingBox = (name) => attempt(`editing in ${name}`, async () => {
   say(places.length > 10 && different.length === 0, `${name}, box for editing a cell: ${places.length} elements with all their styles compared${different.length ? `\n         ${different.slice(0, 12).join('\n         ')}` : ''}`);
 });
 
+// ---------------------------------------------------------------- 4. charts
+const charts = (name) => attempt(`charts of ${name}`, async () => {
+  const [original, ours] = await both(name, async (page) => {
+    const seen = () => page.evaluate(() => [...document.querySelectorAll('.waffle-objwrap-gvizchart canvas')].map((one) => one.toDataURL()));
+    const screen = await seen();
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    const paper = await seen();
+    await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+    return { screen, paper };
+  });
+  const isSame = original.paper.length > 0 && original.paper.every((one, index) => one === ours.paper[index]);
+  say(isSame && original.screen[0] !== ours.screen[0], `${name}, ${original.paper.length} charts on paper are pixel by pixel the original, on the screen they are dark`);
+});
+
 // Not everything at once, the computer and Google need some air. `pnpm promises editing` checks only the last one.
 const only = process.argv[2];
 if (only !== 'editing') {
   await Promise.all([googlesPaper('letter'), googlesPaper('invoices'), googlesPaper('links')]);
-  await Promise.all([chromesPaper('invoices'), chromesPaper('letter')]);
+  await Promise.all([chromesPaper('invoices'), chromesPaper('letter'), charts('ads')]);
 }
 await Promise.all([editingBox('links'), editingBox('invoices')]);
 console.log(wrong ? `\n${wrong} promises are broken.` : '\nAll promises are kept.');

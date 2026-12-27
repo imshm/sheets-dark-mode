@@ -247,9 +247,9 @@ test('when Google prints, only the paper is white and the screen stays dark', as
 
 test('on paper the page has no dark background, also when backgrounds are printed', async ({ open }) => {
   const page = await open();
-  await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); }); // Chrome always says this first
   await page.emulateMedia({ media: 'print' });
-  expect(await page.evaluate(() => [document.documentElement, document.body, document.getElementById('docs-chrome'), document.querySelector('.old-window .title')].map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }))).toEqual([['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)'], ['rgb(255, 255, 255)', 'rgb(31, 31, 31)'], ['rgb(248, 250, 253)', 'rgb(31, 31, 31)'], ['rgba(0, 0, 0, 0)', 'rgb(51, 51, 51)']]);
+  expect(await page.evaluate(() => (dispatchEvent(new Event('beforeprint')), // Chrome says this and takes what is there then
+  [document.documentElement, document.body, document.getElementById('docs-chrome'), document.querySelector('.old-window .title')]).map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }))).toEqual([['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)'], ['rgb(255, 255, 255)', 'rgb(31, 31, 31)'], ['rgb(248, 250, 253)', 'rgb(31, 31, 31)'], ['rgba(0, 0, 0, 0)', 'rgb(51, 51, 51)']]);
 });
 
 test('the white field for drawing a sign in Docs keeps its colors', async ({ open }) => {
@@ -286,7 +286,7 @@ for (const color of ['#fbbc04', '#4285f4', '#ea4335', '#34a853']) {
   });
 }
 
-test('the small chart in a side panel turns around when somebody switches, like the ones on the cells', async ({ open, set }) => {
+test('the small chart in a side panel changes when somebody switches, like the ones on the cells', async ({ open, set }) => {
   const page = await open();
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', '<div class="trix-data-prep-insights-chart"><canvas id="panel-chart" width="40" height="40"></canvas></div>');
@@ -295,8 +295,8 @@ test('the small chart in a side panel turns around when somebody switches, like 
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, 40, 40);
   });
-  const filter = () => page.evaluate(() => document.getElementById('panel-chart').style.filter);
-  expect(await filter()).toBe('');
+  const paper = () => page.evaluate(() => [...document.getElementById('panel-chart').getContext('2d').getImageData(20, 20, 1, 1).data].slice(0, 3).join());
+  expect(await paper()).not.toBe('255,255,255');
   await set({ on: false });
-  await expect.poll(filter).toContain('invert');
+  await expect.poll(paper).toBe('255,255,255');
 });

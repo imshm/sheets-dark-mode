@@ -53,16 +53,107 @@ test('after switching, the page has its real size again', async ({ open, set }) 
   expect(await page.evaluate(() => [document.documentElement.clientHeight, Object.hasOwn(document.documentElement, 'clientHeight')])).toEqual([500, false]);
 });
 
-test('a chart keeps its strong colors, and turns around when somebody switches', async ({ open, set }) => {
+/** A chart with everything that Google's charts use, and a bit more. The same commands on a canvas that is not on the page are never changed, so that is the original. */
+const CHART = `(context) => {
+  context.clearRect(0, 0, 300, 200);
+  context.fillStyle = '#ffffff'; context.fillRect(0, 0, 300, 200);
+  context.save();
+  const area = new Path2D(); area.rect(20, 20, 260, 140); context.clip(area);
+  context.strokeStyle = '#cccccc'; for (let y = 40.5; y < 160; y += 30) { const line = new Path2D(); line.moveTo(0, y); line.lineTo(300, y); context.stroke(line); }
+  context.fillStyle = '#4285f4'; context.fillRect(30, 60, 30, 140);
+  context.fillStyle = '#fbbc04'; const bar = new Path2D(); bar.rect(70, 90, 30, 110); context.fill(bar);
+  context.globalAlpha = 0.5; context.fillStyle = '#34a853'; context.fillRect(110, 30, 30, 170); context.globalAlpha = 1;
+  context.restore();
+  context.fillStyle = '#ea4335'; context.beginPath(); context.moveTo(220, 90); context.arc(220, 90, 40, 0, 2); context.closePath(); context.fill();
+  context.lineWidth = 3; context.strokeStyle = '#1c4587'; context.stroke();
+  context.setLineDash([6, 4]); context.strokeStyle = '#ff6d01'; const dashed = new Path2D(); dashed.moveTo(20, 170); dashed.lineTo(150, 120); dashed.lineTo(280, 150); context.stroke(dashed); context.setLineDash([]);
+  const blend = context.createLinearGradient(240, 0, 290, 0); blend.addColorStop(0, '#ff0000'); blend.addColorStop(1, '#0000ff'); context.fillStyle = blend; context.fillRect(240, 5, 50, 10);
+  context.font = '12px Arial'; context.fillStyle = '#000000'; context.textAlign = 'center'; context.fillText('Planned', 45, 175);
+  context.save(); context.translate(12, 100); context.rotate(-Math.PI / 2); context.fillStyle = '#757575'; context.fillText('Hours', 0, 0); context.restore();
+  context.fillStyle = '#ffffff'; context.fillText('12', 45, 80);
+}`;
+/** Paints this on a chart of the page and gives back three functions: the picture now, the original, and the filter. */
+async function chartOn(page, painting = CHART) {
+  await page.evaluate((code) => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="waffle-objwrap-gvizchart"><canvas id="big-chart" width="300" height="200"></canvas></div>');
+    new Function('context', `(${code})(context)`)(document.getElementById('big-chart').getContext('2d'));
+  }, painting);
+  return {
+    now: () => page.evaluate(() => document.getElementById('big-chart').toDataURL()),
+    original: () => page.evaluate((code) => { const canvas = document.createElement('canvas'); canvas.width = 300; canvas.height = 200; new Function('context', `(${code})(context)`)(canvas.getContext('2d')); return canvas.toDataURL(); }, painting),
+    filter: () => page.evaluate(() => document.getElementById('big-chart').style.filter),
+  };
+}
+
+test('a chart keeps its strong colors', async ({ open }) => {
   const page = await open();
   expect(await pixel(page, 20, 30, 'chart')).toBe('#4285f4');
   expect(await pixel(page, 80, 30, 'chart')).toBe(ground('#ffffff'));
-  const filter = () => page.evaluate(() => document.getElementById('chart').style.filter);
-  expect(await filter()).toBe('');
+});
+
+test('switched off, a chart is exactly the original again, and switched on exactly the dark one', async ({ open, set }) => {
+  const page = await open();
+  const chart = await chartOn(page);
+  const dark = await chart.now();
+  const original = await chart.original();
+  expect(dark).not.toBe(original);
+  for (let round = 0; round < 2; round += 1) {
+    await set({ on: false });
+    await expect.poll(chart.now).toBe(original);
+    await set({ on: true });
+    await expect.poll(chart.now).toBe(dark);
+    expect(await chart.filter()).toBe('');
+  }
+  expect(page.errors).toEqual([]);
+});
+
+test('a chart that was painted while everything was light gets the same dark colors as any other', async ({ open, set }) => {
+  const page = await open();
+  const dark = await (await chartOn(page)).now();
   await set({ on: false });
-  await expect.poll(filter).toContain('invert');
+  const other = await open();
+  await expect.poll(() => mark(other)).toBe(null);
+  const chart = await chartOn(other);
+  expect(await chart.now()).toBe(await chart.original());
   await set({ on: true });
-  await expect.poll(filter).toBe('');
+  await expect.poll(chart.now).toBe(dark);
+});
+
+test('painting a chart again does not change what Google has set on its canvas', async ({ open, set }) => {
+  const page = await open();
+  await chartOn(page);
+  const state = () => page.evaluate(() => { const context = document.getElementById('big-chart').getContext('2d'); const { a, e } = context.getTransform(); return [context.fillStyle, context.strokeStyle, context.font, context.textAlign, context.lineWidth, context.globalAlpha, context.getLineDash().length, a, e]; });
+  await page.evaluate(() => { const context = document.getElementById('big-chart').getContext('2d'); context.fillStyle = '#123456'; context.font = '20px Arial'; context.translate(5, 0); });
+  const before = await state();
+  await set({ on: false });
+  await expect.poll(() => mark(page)).toBe(null);
+  expect(await state()).toEqual(before);
+});
+
+for (const [name, painting] of [
+  ['a picture from another canvas, it could look different later', `(context) => { context.clearRect(0, 0, 300, 200); context.fillStyle = '#ffffff'; context.fillRect(0, 0, 300, 200); const other = document.createElement('canvas'); other.width = other.height = 20; context.drawImage(other, 0, 0); }`],
+  ['more commands than anybody wants to keep', `(context) => { context.clearRect(0, 0, 300, 200); context.fillStyle = '#ffffff'; context.fillRect(0, 0, 300, 200); context.fillStyle = '#4285f4'; for (let i = 0; i < 6000; i += 1) context.fillRect(i % 300, 50, 1, 20); }`],
+]) {
+  test(`a chart with ${name}: a filter turns it around`, async ({ open, set }) => {
+    const page = await open();
+    const chart = await chartOn(page, painting);
+    expect(await chart.filter()).toBe('');
+    await set({ on: false });
+    await expect.poll(chart.filter).toContain('invert');
+    await set({ on: true });
+    await expect.poll(chart.filter).toBe('');
+  });
+}
+
+test("on paper out of Chrome's own print menu a chart has its real colors", async ({ open }) => {
+  const page = await open();
+  const chart = await chartOn(page);
+  const dark = await chart.now();
+  await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); });
+  expect(await chart.now()).toBe(await chart.original());
+  expect(await chart.filter()).toBe('');
+  await page.evaluate(() => { dispatchEvent(new Event('afterprint')); });
+  expect(await chart.now()).toBe(dark);
 });
 
 test('the simple table that comes first has the same colors', async ({ open }) => {
@@ -168,30 +259,89 @@ for (const kind of ['copy', 'cut']) {
   });
 }
 
+/** Selects the text of an element and drags it with the mouse. Says what the page would give away with it. */
+async function dragged(page, selector) {
+  await page.evaluate((one) => {
+    getSelection().selectAllChildren(document.querySelector(one));
+    window.addEventListener('dragstart', (event) => { setTimeout(() => {}, 0); window.given = Object.fromEntries([...event.dataTransfer.types].map((type) => [type, event.dataTransfer.getData(type)])); }, { once: true });
+  }, selector);
+  const { x, y, width, height } = await page.evaluate((one) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(one)); const box = range.getClientRects()[0]; return { x: box.x, y: box.y, width: box.width, height: box.height }; }, selector);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500); // on a Mac, a text can be dragged only after a moment
+  await page.mouse.move(x + width / 2 + 12, y + height / 2 + 4, { steps: 6 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  return page.evaluate(() => window.given ?? null);
+}
+
 test('text dragged out of a window goes without colors', async ({ open }) => {
+  const page = await open();
+  const given = await dragged(page, '.panel');
+  expect(given?.['text/plain']).toContain('Panel');
+  expect(given).not.toHaveProperty('text/html');
+});
+
+test('text dragged inside of the box for editing a cell keeps its links and all of its looks', async ({ open }) => {
+  const page = await open();
+  const given = await dragged(page, '#waffle-rich-text-editor');
+  expect(given?.['text/html']).toContain('https://example.com');
+  expect(given['text/html']).toMatch(/<b/);
+});
+
+test('a dragged link and what the page itself gives to a drag stay as they are', async ({ open }) => {
   const page = await open();
   expect(await page.evaluate(() => {
     getSelection().selectAllChildren(document.querySelector('.panel'));
-    const dataTransfer = new DataTransfer();
-    dataTransfer.setData('text/plain', 'Panel');
-    dataTransfer.setData('text/html', '<p style="color: rgb(227, 227, 227); background: rgb(19, 19, 20)">Panel</p>'); // like Chrome does it
-    document.querySelector('.panel').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer }));
-    return dataTransfer.types;
-  })).toEqual(['text/plain']);
+    const drag = (target, types) => { const dataTransfer = new DataTransfer(); for (const type of types) dataTransfer.setData(type, 'x'); target.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer })); return [...dataTransfer.types].sort(); };
+    const link = drag(document.getElementById('link-in-a-window'), ['text/html', 'text/uri-list']);
+    document.querySelector('.panel').addEventListener('dragstart', (event) => event.dataTransfer.setData('text/html', '<b>from the page</b>'));
+    return [link, drag(document.querySelector('.panel').firstChild, ['text/html', 'text/plain'])];
+  })).toEqual([['text/html', 'text/uri-list'], ['text/html', 'text/plain']]);
 });
 
 test('the pipette for an own color finds the real colors on the screen, afterwards all is dark again', async ({ context, open }) => {
   // No real pipette, it would wait for the mouse of the person at this computer.
-  await context.addInitScript(() => { if (window.EyeDropper) EyeDropper.prototype.open = async function open() { const { data } = document.getElementById('grid').getContext('2d').getImageData(340, 5, 1, 1); window.picked = [...data].slice(0, 3).join(); await new Promise((done) => { setTimeout(done, 200); }); return { sRGBHex: window.picked }; }; });
+  await context.addInitScript(() => { if (window.EyeDropper) EyeDropper.prototype.open = async function open() { if (window.pipette) return window.pipette(); const { data } = document.getElementById('grid').getContext('2d').getImageData(340, 5, 1, 1); window.picked = [...data].slice(0, 3).join(); await new Promise((done) => { setTimeout(done, 200); }); return { sRGBHex: window.picked }; }; });
   const page = await open();
   const yellow = CELLS.find(({ name }) => name === 'yellow');
   await expect.poll(() => cellOf(page, yellow)).toEqual(dark(yellow));
   expect(await page.evaluate(() => new EyeDropper().open())).toEqual({ sRGBHex: '255,217,102' });
   await expect.poll(() => mark(page)).toBe('menus cells');
   await expect.poll(() => cellOf(page, yellow)).toEqual(dark(yellow));
+  // Two clicks: Chrome lets only one pipette open and refuses the other. The colors stay real until the first one is closed.
+  expect(await page.evaluate(async () => {
+    let isOpen = false;
+    const answers = [];
+    const pipette = async () => { if (isOpen) throw new DOMException('busy', 'InvalidStateError'); isOpen = true; await new Promise((done) => { setTimeout(done, 900); }); isOpen = false; return [...document.getElementById('grid').getContext('2d').getImageData(340, 5, 1, 1).data].slice(0, 3).join(); };
+    window.pipette = pipette;
+    const open = () => new EyeDropper().open().then((color) => answers.push(color.sRGBHex ?? color), (error) => answers.push(error.name));
+    const first = open();
+    await new Promise((done) => { setTimeout(done, 150); });
+    await Promise.all([first, open()]);
+    window.pipette = null;
+    return answers.sort();
+  })).toEqual(['255,217,102', 'InvalidStateError']);
+  await expect.poll(() => mark(page)).toBe('menus cells');
   // Somebody presses Escape: the promise fails, and it is dark again too.
   await page.evaluate(() => { EyeDropper.prototype.open.call({}).catch(() => {}); });
   await expect.poll(() => mark(page)).toBe('menus cells');
+});
+
+test('text copied out of something that changes its colors slowly has the real colors at once, and nothing fades afterwards', async ({ open }) => {
+  const page = await open();
+  await page.addStyleTag({ content: '.panel { transition: color 2s, background-color 2s; }' });
+  await page.waitForTimeout(100);
+  const colors = () => page.evaluate(() => { const { color, backgroundColor } = getComputedStyle(document.querySelector('.panel')); return `${color} on ${backgroundColor}`; });
+  const dark = await colors();
+  expect(await page.evaluate(() => {
+    getSelection().selectAllChildren(document.querySelector('.panel'));
+    document.querySelector('.panel').dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true }));
+    const { color, backgroundColor } = getComputedStyle(document.querySelector('.panel'));
+    return `${color} on ${backgroundColor}`;
+  })).toBe('rgb(31, 31, 31) on rgb(255, 255, 255)');
+  await page.waitForTimeout(150);
+  expect(await colors()).toBe(dark);
 });
 
 test('when Google copies cells itself, nothing changes for a moment', async ({ open }) => {

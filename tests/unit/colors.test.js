@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import '../../extension/lib/colors.js';
 import { NAMES, PALETTE } from './palette.js';
 
-const { canBeTurned, ground, ink, line, mark, look, turned } = globalThis.darkSheetColors;
+const { canBeTurned, chartLine, ground, ink, line, mark, look, turned } = globalThis.darkSheetColors;
 const WHITE = '#ffffff';
 const hueGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 /** Contrast as WCAG counts it: 1 is no difference, 21 is black on white. */
@@ -127,6 +127,11 @@ test('a text can be read while its cell is edited, on every color', () => {
       assert.ok(contrast(change(text), change(cell)) >= Math.min(contrast(text, cell), 3), `${text} on ${cell} became ${change(text)} on ${change(cell)}`);
     }
   }
+});
+
+test('every line in a chart can be seen on dark paper, and strong ones keep their color', () => {
+  for (const color of PALETTE) if (contrast(color, WHITE) >= 2 && look(color).c >= 0.06) assert.ok(contrast(chartLine(color), ground(WHITE)) >= 2.9, `${color} became ${chartLine(color)}`);
+  for (const color of ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ff6d01', '#46bdc6']) assert.equal(chartLine(color), color);
 });
 
 test('what is not a plain color stays untouched', () => {

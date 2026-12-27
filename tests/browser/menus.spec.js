@@ -97,6 +97,9 @@ test('the main button of a window stays light with dark text, also under the mou
   const lights = states.map(({ backgroundColor }) => light(backgroundColor));
   expect(lights[1] - lights[0]).toBeGreaterThan(0.03);
   expect(lights[2] - lights[1]).toBeGreaterThan(0.03);
+  // In the spelling window, the rule for the mouse says nothing about the text.
+  const change = await styleOf(page, '#docs-spellcheckslidingdialog-button-change');
+  expect(contrast(change.color, change.backgroundColor)).toBeGreaterThan(7);
 });
 
 test('grey icons out of Google\'s picture file come out of the light one, which lies beside it', async ({ open }) => {
