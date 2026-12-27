@@ -1,0 +1,65 @@
+{
+  "name": {
+    "message": "Dark Mode (Dunkelmodus) für Google Sheets™, Google Docs™ & Google Slides™"
+  },
+  "summary": {
+    "message": "Dark Mode für Menüs, Zellen und Seiten. Deine Farben bleiben erkennbar, deine Dateien unverändert. Kein Konto, kein Tracking."
+  },
+  "short": {
+    "message": "Dark Mode"
+  },
+  "onOff": {
+    "message": "Dark Mode"
+  },
+  "shortcut": {
+    "message": "Dark Mode ein- oder ausschalten"
+  },
+  "cells": {
+    "message": "Zellen und Seiten"
+  },
+  "cellsDark": {
+    "message": "Dunkel, deine Farben bleiben"
+  },
+  "cellsWhite": {
+    "message": "Weiß, nur Menüs dunkel"
+  },
+  "when": {
+    "message": "Wann"
+  },
+  "always": {
+    "message": "Immer"
+  },
+  "computer": {
+    "message": "Wie am Computer eingestellt"
+  },
+  "where": {
+    "message": "Wo"
+  },
+  "promise": {
+    "message": "Nur die Ansicht ändert sich, nie deine Dateien."
+  },
+  "shortcutIs": {
+    "message": "Tastenkombination:"
+  },
+  "noShortcut": {
+    "message": "festlegen"
+  },
+  "madeBy": {
+    "message": "Gemacht von Shyam"
+  },
+  "report": {
+    "message": "Problem melden"
+  },
+  "loadAgain": {
+    "message": "Diese Datei ist noch nicht mit der Erweiterung verbunden. Lade den Tab einmal neu."
+  },
+  "computerIsLight": {
+    "message": "Dein Computer ist gerade hell eingestellt, deshalb sind auch deine Dateien hell."
+  },
+  "notHere": {
+    "message": "Der Dark Mode ist für dieses Programm ausgeschaltet, siehe unten."
+  },
+  "changeShortcut": {
+    "message": "Tastenkombination ändern"
+  }
+}

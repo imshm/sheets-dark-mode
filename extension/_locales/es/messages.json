@@ -1,0 +1,65 @@
+{
+  "name": {
+    "message": "Modo oscuro para Google Sheets™, Google Docs™ y Google Slides™"
+  },
+  "summary": {
+    "message": "Tema oscuro para menús, celdas y páginas. Tus colores se siguen reconociendo y tus archivos nunca cambian. Sin cuenta ni rastreo."
+  },
+  "short": {
+    "message": "Modo oscuro"
+  },
+  "onOff": {
+    "message": "Modo oscuro"
+  },
+  "shortcut": {
+    "message": "Activar o desactivar el modo oscuro"
+  },
+  "cells": {
+    "message": "Celdas y páginas"
+  },
+  "cellsDark": {
+    "message": "Oscuras, con tus colores"
+  },
+  "cellsWhite": {
+    "message": "Blancas, con menús oscuros"
+  },
+  "when": {
+    "message": "Cuándo"
+  },
+  "always": {
+    "message": "Siempre"
+  },
+  "computer": {
+    "message": "Si mi equipo está en modo oscuro"
+  },
+  "where": {
+    "message": "Dónde"
+  },
+  "promise": {
+    "message": "Solo cambia lo que ves, nunca tus archivos."
+  },
+  "shortcutIs": {
+    "message": "Atajo:"
+  },
+  "noShortcut": {
+    "message": "elegir uno"
+  },
+  "madeBy": {
+    "message": "Hecho por Shyam"
+  },
+  "report": {
+    "message": "Notificar un problema"
+  },
+  "loadAgain": {
+    "message": "Este archivo todavía no está conectado con la extensión. Vuelve a cargar la página una vez."
+  },
+  "computerIsLight": {
+    "message": "Tu equipo está ahora en modo claro, por eso tus archivos también se ven claros."
+  },
+  "notHere": {
+    "message": "El modo oscuro está desactivado en este programa. Mira más abajo."
+  },
+  "changeShortcut": {
+    "message": "Cambiar el atajo"
+  }
+}

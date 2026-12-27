@@ -1,0 +1,65 @@
+{
+  "name": {
+    "message": "Modo escuro para Google Planilhas™, Google Docs™ e Google Slides™"
+  },
+  "summary": {
+    "message": "Tema escuro em menus, células e páginas. Suas cores continuam reconhecíveis e seus arquivos nunca mudam. Sem conta nem rastreamento."
+  },
+  "short": {
+    "message": "Modo escuro"
+  },
+  "onOff": {
+    "message": "Modo escuro"
+  },
+  "shortcut": {
+    "message": "Ativar ou desativar o modo escuro"
+  },
+  "cells": {
+    "message": "Células e páginas"
+  },
+  "cellsDark": {
+    "message": "Escuras, com suas cores"
+  },
+  "cellsWhite": {
+    "message": "Brancas, com menus escuros"
+  },
+  "when": {
+    "message": "Quando"
+  },
+  "always": {
+    "message": "Sempre"
+  },
+  "computer": {
+    "message": "Computador no modo escuro"
+  },
+  "where": {
+    "message": "Onde"
+  },
+  "promise": {
+    "message": "Só muda o que você vê, nunca seus arquivos."
+  },
+  "shortcutIs": {
+    "message": "Atalho:"
+  },
+  "noShortcut": {
+    "message": "escolher um"
+  },
+  "madeBy": {
+    "message": "Feito por Shyam"
+  },
+  "report": {
+    "message": "Informar um problema"
+  },
+  "loadAgain": {
+    "message": "Este arquivo ainda não está conectado à extensão. Recarregue a página uma vez."
+  },
+  "computerIsLight": {
+    "message": "Seu computador está no modo claro agora, por isso seus arquivos também ficam claros."
+  },
+  "notHere": {
+    "message": "O modo escuro está desativado neste programa. Veja abaixo."
+  },
+  "changeShortcut": {
+    "message": "Alterar o atalho"
+  }
+}

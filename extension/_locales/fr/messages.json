@@ -1,0 +1,65 @@
+{
+  "name": {
+    "message": "Mode sombre pour Google Sheets™, Google Docs™ et Google Slides™"
+  },
+  "summary": {
+    "message": "Menus, cellules et pages en sombre. Vos couleurs restent reconnaissables, vos fichiers ne changent jamais. Sans compte ni suivi."
+  },
+  "short": {
+    "message": "Mode sombre"
+  },
+  "onOff": {
+    "message": "Mode sombre"
+  },
+  "shortcut": {
+    "message": "Activer ou désactiver le mode sombre"
+  },
+  "cells": {
+    "message": "Cellules et pages"
+  },
+  "cellsDark": {
+    "message": "Sombres, avec vos couleurs"
+  },
+  "cellsWhite": {
+    "message": "Blanches, menus sombres"
+  },
+  "when": {
+    "message": "Quand"
+  },
+  "always": {
+    "message": "Toujours"
+  },
+  "computer": {
+    "message": "Comme mon ordinateur"
+  },
+  "where": {
+    "message": "Où"
+  },
+  "promise": {
+    "message": "Seul l’affichage change, jamais vos fichiers."
+  },
+  "shortcutIs": {
+    "message": "Raccourci :"
+  },
+  "noShortcut": {
+    "message": "en choisir un"
+  },
+  "madeBy": {
+    "message": "Créé par Shyam"
+  },
+  "report": {
+    "message": "Signaler un problème"
+  },
+  "loadAgain": {
+    "message": "Ce fichier n’est pas encore relié à l’extension. Actualisez la page une fois."
+  },
+  "computerIsLight": {
+    "message": "Votre ordinateur est en mode clair en ce moment, vos fichiers le sont donc aussi."
+  },
+  "notHere": {
+    "message": "Le mode sombre est désactivé pour cette application, voir ci-dessous."
+  },
+  "changeShortcut": {
+    "message": "Modifier le raccourci"
+  }
+}

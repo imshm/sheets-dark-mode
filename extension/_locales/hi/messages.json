@@ -1,0 +1,65 @@
+{
+  "name": {
+    "message": "Dark Mode (डार्क मोड): Google Sheets™, Google Docs™, Google Slides™ के लिए"
+  },
+  "summary": {
+    "message": "मेन्यू, सेल और पेज के लिए डार्क थीम। आपके रंग फिर भी पहचान में आते हैं और आपकी फ़ाइलें कभी नहीं बदलतीं। न अकाउंट, न ट्रैकिंग।"
+  },
+  "short": {
+    "message": "डार्क मोड"
+  },
+  "onOff": {
+    "message": "डार्क मोड"
+  },
+  "shortcut": {
+    "message": "डार्क मोड चालू या बंद करें"
+  },
+  "cells": {
+    "message": "सेल और पेज"
+  },
+  "cellsDark": {
+    "message": "डार्क, आपके रंग बने रहेंगे"
+  },
+  "cellsWhite": {
+    "message": "सफ़ेद, सिर्फ़ मेन्यू डार्क"
+  },
+  "when": {
+    "message": "कब"
+  },
+  "always": {
+    "message": "हमेशा"
+  },
+  "computer": {
+    "message": "जब मेरा कंप्यूटर डार्क हो"
+  },
+  "where": {
+    "message": "कहां"
+  },
+  "promise": {
+    "message": "सिर्फ़ वही बदलता है जो आपको दिखता है, आपकी फ़ाइलें कभी नहीं।"
+  },
+  "shortcutIs": {
+    "message": "शॉर्टकट:"
+  },
+  "noShortcut": {
+    "message": "चुनें"
+  },
+  "madeBy": {
+    "message": "Shyam ने बनाया"
+  },
+  "report": {
+    "message": "समस्या बताएं"
+  },
+  "loadAgain": {
+    "message": "यह फ़ाइल अभी तक एक्सटेंशन से जुड़ी नहीं है। इस टैब को एक बार फिर से लोड करें।"
+  },
+  "computerIsLight": {
+    "message": "आपका कंप्यूटर अभी लाइट मोड में है, इसलिए आपकी फ़ाइलें भी लाइट दिख रही हैं।"
+  },
+  "notHere": {
+    "message": "इस ऐप के लिए डार्क मोड बंद है, नीचे देखें।"
+  },
+  "changeShortcut": {
+    "message": "शॉर्टकट बदलें"
+  }
+}

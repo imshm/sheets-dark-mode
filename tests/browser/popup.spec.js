@@ -15,12 +15,12 @@ test('the switch changes the file behind the popup, and stays after closing', as
 test('every choice is saved and shown', async ({ context, worker }) => {
   const popup = await openPopup(context, worker);
   await popup.getByRole('radio', { name: 'White, only menus dark' }).check();
-  await popup.getByRole('radio', { name: 'When my computer is dark' }).check();
+  await popup.getByRole('radio', { name: 'Like my computer' }).check();
   await popup.getByRole('checkbox', { name: 'Slides' }).uncheck();
   await expect.poll(() => saved(worker)).toEqual({ cells: false, when: 'computer', presentation: false });
   await popup.reload();
   await expect(popup.getByRole('radio', { name: 'White, only menus dark' })).toBeChecked();
-  await expect(popup.getByRole('radio', { name: 'When my computer is dark' })).toBeChecked();
+  await expect(popup.getByRole('radio', { name: 'Like my computer' })).toBeChecked();
   await expect(popup.getByRole('checkbox', { name: 'Slides' })).not.toBeChecked();
   await expect(popup.getByRole('checkbox', { name: 'Docs' })).toBeChecked();
 });
