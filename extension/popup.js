@@ -8,6 +8,10 @@ let settings;
 
 document.documentElement.lang = text('language'); // the one of the texts: in Italian, Chrome shows the English ones
 for (const element of document.querySelectorAll('[data-text]')) element.textContent = text(element.dataset.text);
+// The website speaks the same languages: /support is English, /de/support is German.
+const [code] = text('language').split('-');
+const help = document.getElementById('help');
+if (code !== 'en') help.pathname = `/${code}${help.pathname}`;
 
 /** What stands in the tab behind the popup: a file that is dark or could be, one that needs to be loaded again, or something else. */
 let behind = { program: null, ready: true };

@@ -4,7 +4,7 @@ import { DOC_HTML, SHEET_HTML } from './example.mjs';
 const wait = (page, time) => page.waitForTimeout(time);
 export const all = (...steps) => async (page) => { for (const step of steps) await step(page); };
 export const click = (selector) => async (page) => { await page.locator(selector).locator('visible=true').first().click({ force: true }); await wait(page, 700); };
-const words = (text) => async (page) => { await page.getByText(text, { exact: true }).locator('visible=true').first().click(); await wait(page, 700); };
+export const words = (text) => async (page) => { await page.getByText(text, { exact: true }).locator('visible=true').first().click(); await wait(page, 700); };
 export const press = (keys) => async (page) => { await page.keyboard.press(keys); await wait(page, 700); };
 export const type = (text) => async (page) => { await page.keyboard.type(text); await wait(page, 900); };
 export const point = (x, y, button = 'left', clickCount = 1) => async (page) => { await page.mouse.click(x, y, { button, clickCount }); await wait(page, 600); };

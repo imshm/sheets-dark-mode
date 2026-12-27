@@ -1,0 +1,34 @@
+{
+  "sheet": {
+    "title": "Rund ums Haus 2027",
+    "tab": "Hausprojekte",
+    "columns": ["Aufgabe", "Wer", "Bis", "Geplant", "Ausgegeben", "Status"],
+    "paid": "Bezahlt",
+    "total": "Summe",
+    "chart": "Geplant und ausgegeben",
+    "people": ["Anna", "Ben", "Clara", "David"],
+    "states": { "done": "Fertig", "work": "In Arbeit", "late": "Überfällig", "planned": "Geplant" },
+    "tasks": ["Küche streichen", "Neue Lampen", "Dach reparieren", "Gartenzaun", "Bücherregal", "Badfliesen", "Solaranlage", "Haustür", "Rauchmelder", "Neuer Teppich", "Dachfenster", "Wasserleitungen", "Gartenhaus"],
+    "dates": ["12. Jan.", "20. Jan.", "3. Feb.", "18. Feb.", "2. März", "15. März", "8. Apr.", "22. Apr.", "4. Mai", "18. Mai", "8. Juni", "1. Juli", "15. Aug."]
+  },
+  "doc": {
+    "title": "Eine Woche in den Bergen",
+    "tab": "Ablauf",
+    "intro": "Wir fahren am *Freitagabend* los und kommen eine Woche später zurück. Die Hütte hat sechs Betten, eine kleine Küche und [eine Karte mit allen Wanderwegen].",
+    "bringTitle": "Packliste",
+    "bring": ["Warme Kleidung, auch im Sommer", "Regenjacken, die Vorhersage ist nicht gut", "Etwas zu lesen"],
+    "columns": ["Tag", "Route", "Stunden"],
+    "days": [["Samstag", "Rund um den See"], ["Sonntag", "Zum alten Turm"], ["Montag", "Über den Grat, nur wenn es trocken ist"]],
+    "end": "Sagt mir bitte bis Mittwoch Bescheid, ob ihr mitkommt."
+  },
+  "pictures": {
+    "cells": "Dunkle Zellen. *Deine Farben bleiben.*",
+    "pages": "Dunkle Seiten, *gut lesbar*",
+    "menus": "Auch Menüs und Leisten *werden dunkel*",
+    "choose": "Du entscheidest, *was dunkel wird*",
+    "everything": "Alles dunkel",
+    "white": "Weiße Zellen, dunkle Menüs",
+    "files": "Deine Dateien *bleiben unverändert*",
+    "points": ["Nur die Ansicht ändert sich", "Ausdrucke bleiben weiß", "Bilder behalten ihre Farben", "Kein Konto, kein Tracking", "Aus deinen Dateien wird nichts gesendet"]
+  }
+}

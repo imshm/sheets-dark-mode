@@ -1,0 +1,34 @@
+{
+  "sheet": {
+    "title": "Reforma da casa 2027",
+    "tab": "Reforma",
+    "columns": ["Tarefa", "Quem", "Prazo", "Previsto", "Gasto", "Status"],
+    "paid": "Pago",
+    "total": "Total",
+    "chart": "Previsto e gasto",
+    "people": ["Ana", "Bruno", "Carla", "Diego"],
+    "states": { "done": "Concluído", "work": "Em andamento", "late": "Atrasado", "planned": "Planejado" },
+    "tasks": ["Pintar a cozinha", "Luminárias novas", "Consertar o telhado", "Cerca do quintal", "Estante de livros", "Azulejo do banheiro", "Painéis solares", "Porta da frente", "Detector de fumaça", "Tapete novo", "Janela do sótão", "Encanamento", "Depósito do quintal"],
+    "dates": ["12 jan", "20 jan", "3 fev", "18 fev", "2 mar", "15 mar", "8 abr", "22 abr", "4 mai", "18 mai", "8 jun", "1 jul", "15 ago"]
+  },
+  "doc": {
+    "title": "Uma semana nas montanhas",
+    "tab": "Roteiro",
+    "intro": "Saímos na *sexta à noite* e voltamos uma semana depois. A cabana tem seis camas, uma cozinha pequena e [um mapa de todas as trilhas].",
+    "bringTitle": "O que levar",
+    "bring": ["Roupas quentes, mesmo no verão", "Capas de chuva, a previsão não é boa", "Algo para ler"],
+    "columns": ["Dia", "Trilha", "Horas"],
+    "days": [["Sábado", "Em volta do lago"], ["Domingo", "Até a torre antiga"], ["Segunda", "Pela crista, só com tempo seco"]],
+    "end": "Por favor, me avise até quarta-feira se você vai."
+  },
+  "pictures": {
+    "cells": "Células escuras. *Suas cores continuam lá.*",
+    "pages": "Páginas escuras, *fáceis de ler*",
+    "menus": "Menus e painéis *também ficam escuros*",
+    "choose": "Você escolhe *o que fica escuro*",
+    "everything": "Tudo escuro",
+    "white": "Células brancas, menus escuros",
+    "files": "Seus arquivos *não mudam*",
+    "points": ["Só muda o que você vê", "As páginas impressas continuam brancas", "As imagens mantêm as próprias cores", "Sem conta, sem rastreamento", "Nada dos seus arquivos é enviado"]
+  }
+}

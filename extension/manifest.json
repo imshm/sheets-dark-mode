@@ -3,6 +3,7 @@
   "name": "__MSG_name__",
   "short_name": "Dark Mode",
   "version": "1.0.0",
+  "homepage_url": "https://darkmode.imshyam.in",
   "description": "__MSG_summary__",
   "default_locale": "en",
   "minimum_chrome_version": "120",

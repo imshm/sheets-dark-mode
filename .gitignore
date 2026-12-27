@@ -10,3 +10,6 @@ dist/
 *.key
 CLAUDE.local.md
 .claude/settings.local.json
+
+# The website is a repository of its own
+/website/

@@ -52,6 +52,14 @@ test('a screen reader hears which language the texts really have', async ({ cont
   expect(await popup.evaluate(() => [document.documentElement.lang, chrome.i18n.getMessage('language')])).toEqual(['en', 'en']);
 });
 
+test('a problem can be reported on the website, in the language of the popup', async ({ context, worker }) => {
+  const link = (popup) => popup.getByRole('link', { name: 'Report a problem' });
+  await expect(link(await openPopup(context, worker))).toHaveAttribute('href', 'https://darkmode.imshyam.in/support');
+  await context.addInitScript(() => { if (globalThis.chrome?.i18n) { const { getMessage } = chrome.i18n; chrome.i18n.getMessage = (name, ...more) => (name === 'language' ? 'pt-BR' : getMessage.call(chrome.i18n, name, ...more)); } });
+  // the website has one Portuguese, at /pt
+  expect(await link(await openPopup(context, worker)).evaluate((one) => one.href)).toBe('https://darkmode.imshyam.in/pt/support');
+});
+
 test('nobody can click before the settings are there', async ({ context, worker }) => {
   await context.addInitScript(() => { if (globalThis.chrome?.storage) { const { local } = chrome.storage; const get = local.get.bind(local); local.get = async (...given) => { await new Promise((done) => { setTimeout(done, 400); }); return get(...given); }; } });
   const popup = await openPopup(context, worker);

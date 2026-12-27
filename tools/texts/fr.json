@@ -1,0 +1,34 @@
+{
+  "sheet": {
+    "title": "Travaux de la maison 2027",
+    "tab": "Travaux",
+    "columns": ["Tâche", "Qui", "Échéance", "Prévu", "Dépensé", "Statut"],
+    "paid": "Payé",
+    "total": "Total",
+    "chart": "Prévu et dépensé",
+    "people": ["Anne", "Bruno", "Chloé", "David"],
+    "states": { "done": "Terminé", "work": "En cours", "late": "En retard", "planned": "À faire" },
+    "tasks": ["Peindre la cuisine", "Nouvelles lampes", "Réparer le toit", "Clôture du jardin", "Bibliothèque", "Carrelage", "Panneaux solaires", "Porte d’entrée", "Détecteur de fumée", "Nouvelle moquette", "Fenêtre du grenier", "Plomberie", "Abri de jardin"],
+    "dates": ["12 janv.", "20 janv.", "3 févr.", "18 févr.", "2 mars", "15 mars", "8 avr.", "22 avr.", "4 mai", "18 mai", "8 juin", "1er juil.", "15 août"]
+  },
+  "doc": {
+    "title": "Une semaine à la montagne",
+    "tab": "Programme",
+    "intro": "Nous partons *vendredi soir* et rentrons une semaine plus tard. Le chalet a six lits, une petite cuisine et [une carte de tous les sentiers].",
+    "bringTitle": "À emporter",
+    "bring": ["Des vêtements chauds, même en été", "Des vestes de pluie, la météo s’annonce mauvaise", "De quoi lire"],
+    "columns": ["Jour", "Sentier", "Heures"],
+    "days": [["Samedi", "Autour du lac"], ["Dimanche", "Jusqu’à la vieille tour"], ["Lundi", "Par la crête, seulement par temps sec"]],
+    "end": "Merci de me dire d’ici mercredi si vous venez."
+  },
+  "pictures": {
+    "cells": "Cellules sombres. *Vos couleurs restent.*",
+    "pages": "Pages sombres, *faciles à lire*",
+    "menus": "Menus et panneaux, *sombres eux aussi*",
+    "choose": "Vous choisissez *ce qui devient sombre*",
+    "everything": "Tout en sombre",
+    "white": "Cellules blanches, menus sombres",
+    "files": "Vos fichiers *ne changent pas*",
+    "points": ["Seul l’affichage change", "Les pages imprimées restent blanches", "Les images gardent leurs couleurs", "Sans compte, sans suivi", "Aucune donnée de fichier n’est envoyée"]
+  }
+}

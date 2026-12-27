@@ -38,8 +38,13 @@ test('nothing can be sent anywhere', () => {
 });
 
 test('the only addresses in the code are links for people', () => {
-  const allowed = ['https://imshyam.in', ...manifest.host_permissions];
+  const allowed = ['https://imshyam.in', 'https://darkmode.imshyam.in', 'https://darkmode.imshyam.in/support', ...manifest.host_permissions];
   for (const file of code.concat('manifest.json')) for (const [address] of read(file).matchAll(/https?:\/\/[^\s"'`)]+/g)) assert.ok(allowed.includes(address), `${file}: ${address}`);
+});
+
+test('people find the website, and not the code', () => {
+  assert.equal(manifest.homepage_url, 'https://darkmode.imshyam.in');
+  for (const file of [...code, 'manifest.json', '../store/listing.md', '../store/languages.md']) assert.doesNotMatch(read(file), /github\.com/i, file);
 });
 
 test('no text becomes HTML or code', () => {

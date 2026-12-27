@@ -2,7 +2,9 @@
 
 A Chrome extension (Manifest V3). It shows the three programs in dark colors, also the cells and pages, and people's own colors stay recognizable. Plain JavaScript, no build step, no packages inside the extension.
 
-**This repository is public:** https://github.com/imshm/sheets-dark-mode. No private data, no keys, no links to private files, not in code, tests, commits or this file. What the store has right now and open decisions are in `CLAUDE.local.md` (not in git). Read it at the start and keep it up to date.
+The website https://darkmode.imshyam.in is a second repository in the folder `website/` (private, git ignores it here, it has its own `CLAUDE.md`). It has the pages for the store: start, support and privacy.
+
+**This repository is public:** https://github.com/imshm/sheets-dark-mode. But no page, popup or store text names its address, the owner wants only his own addresses there. No private data, no keys, no links to private files, not in code, tests, commits or this file. What the store has right now and open decisions are in `CLAUDE.local.md` (not in git). Read it at the start and keep it up to date.
 
 ## Where things are
 
@@ -14,7 +16,8 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 | `extension/page.js`, `page.css` | Decide if a file is dark, mark `<html>`, and give Google's color variables dark values |
 | `extension/lib/settings.js` | The settings and which addresses count as a file |
 | `extension/popup.*`, `background.js`, `_locales/` | The popup, the shortcut, files that are already open, and all texts |
-| `store/` | Texts and pictures for the store. Never part of the zip |
+| `store/` | Texts for the store, and its pictures in every language (`screenshots/<language>/`). Never part of the zip |
+| `tools/texts/<language>.json` | What stands in our example table and document, and the headlines of the pictures |
 | `tests/unit`, `tests/browser` | Node's test runner, and Playwright with the real extension on small copies of Google's pages |
 
 ## Commands
@@ -25,7 +28,7 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - `pnpm look` photographs Google's public example files with the extension
 - `pnpm audit:look` opens every menu, window and panel in `tools/scenes.mjs` and lists what is still light or gone. It compares the dark picture with the original: what a person can see there has to be seen here too. With `SHEET=<address>` or `DOC=<address>` it does that in our own test files, where one may edit (one minute each). **Run it after a change in `page.css`, `menus.js` or `paint.js`, and when somebody reports that Google changed something. Look at the pictures too**
 - `pnpm promises` checks our promises on real files, with and without the extension: the paper in both ways of printing, and every style in the box for editing a cell. **Run it before every release**
-- `SHEET=<address> DOC=<address> pnpm pictures` makes the pictures for the store. `node tools/fill.mjs` with the same two addresses fills our test files with the examples first. `pnpm popup` photographs the popup in every language
+- `SHEET=<address> DOC=<address> pnpm pictures` makes the pictures for the store in all languages (two minutes, `pnpm pictures de` for one): Google's menus, our example, the popup and the headline. `node tools/fill.mjs` with the same two addresses fills our test files first, one tab for each language. The website takes its pictures from the same photos (`dist/photos`), with `pnpm pictures` in its folder. `pnpm popup` photographs the popup in every language
 - `SHEET=<address> DOC=<address> pnpm editing` really works in our own test files, with and without the extension, and compares what Google has saved, what is copied and a downloaded chart. **Run it before every release and after every change near the box for editing a cell**
 - `pnpm zip` makes `dist/sheets-dark-mode-<version>.zip`, `EXTENSION_DIR=dist/unpacked pnpm test:browser` tests what is really in it
 
@@ -37,6 +40,8 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - **If something cannot get dark, it stays light and readable.** Never light text on a light place.
 - A bug gets a failing test first, then the fix.
 - No new permission without the owner's yes.
+- **Every language has the same texts and pictures**, in the popup, in the store and on the website. For a language that the owner can not read (all but English and Hindi), a second agent checks it as a native editor.
+- Changed colors, popup texts or example texts: `pnpm sync` in `website/`. Changed behaviour, permission or stored data: also `/privacy` on the website in every language, and it has to be live before the upload, the store links to it.
 - Google's names only after "for" and with ™: "Dark Mode for Google Sheets™", never "Google Sheets Dark Mode".
 - Simple English in all texts, no long dashes.
 
@@ -53,6 +58,7 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - Small black pictures that stand directly in a style rule get a light copy in `menus.js` (`lightPicture`). Google's grey icon file has a light twin with every icon at the same place (`…_dark_osv.svg`), so `menus.js` only changes the name of the file. Samples of colors, charts and themes stay as they are, with their paper.
 - Everything that takes colors out of the page needs Google's real ones for that moment: copying and cutting out of a window (`copyInRealColors` in `page.js`, also Google's class has to go), the box for editing a cell, paper, and the pipette for an own color (`EyeDropper` in `paint.js`, it reads the screen). Nothing in the box for editing a cell may be touched for that: a rule for dragged text once removed links there.
 - The `page.js` of an old version stays in open files after an update and still hears every event. So every new listener in it asks `isCutOff()` first.
+- Several windows without signing in may work in one test file at the same time, but only one may make tabs: when two do that in the same moment, Google makes copies with "conflict" in their names. And Sheets reads "3 feb" as an English date, so the example writes `'3 feb`.
 - Until the cells are painted, Sheets shows a simple table with its colors in a `<style>`. `darkPreview` gives it the same colors, or there would be a white flash.
 - Chrome loads a file only once per page, also when it stands in two groups of `content_scripts`. So `colors.js` is only in the group of the page.
 - Adding a class that is there already still wakes up a MutationObserver. Ask first, or it runs for ever.
@@ -63,4 +69,4 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 
 - Work on a branch with the name of the next version (`v1.0`). `main` is what was submitted last. **Never push to `main` without the owner's yes.**
 - A tag `vX.Y.Z` means: this was submitted to the store. A number with a tag is used up.
-- The steps for a release are the ones of Text Insights Counter: `../text-insights/Text-Insights-Counter/.claude/skills/release/SKILL.md`. Without a website, and the store texts are in `store/`.
+- The steps for a release are the ones of Text Insights Counter: `../text-insights/Text-Insights-Counter/.claude/skills/release/SKILL.md`. The website is in `website/` here.

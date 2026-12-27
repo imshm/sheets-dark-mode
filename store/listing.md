@@ -32,9 +32,10 @@ YOU CHOOSE
 • For Sheets, Docs and Slides one by one
 
 PRIVATE
-No account, no tracking, no advertising, no server. Chrome says that this extension can "read and change your data on docs.google.com", because it has to work on these pages. It needs only colors, places and how wide a text is. Nothing from your files is stored or sent, only your settings are saved in your browser. Everybody can check the code: https://github.com/imshm/sheets-dark-mode
+No account, no tracking, no advertising, no server. Chrome says that this extension can "read and change your data on docs.google.com", because it has to work on these pages. It needs only colors, places and how wide a text is. Nothing from your files is stored or sent, only your settings are saved in your browser. Read more: https://darkmode.imshyam.in/privacy
 
 QUESTIONS AND IDEAS
+https://darkmode.imshyam.in/support
 contact@imshyam.in
 
 Google Sheets, Google Docs and Google Slides are trademarks of Google LLC. Use of these trademarks is subject to Google Permissions. This extension is not made or endorsed by Google.
@@ -49,14 +50,14 @@ Google Sheets, Google Docs and Google Slides are trademarks of Google LLC. Use o
 | Field | File | Size |
 | --- | --- | --- |
 | Store icon | `icon-128.png` | 128 x 128 |
-| Screenshots 1 to 5 | `screenshot-1.png` to `screenshot-5.png` | 1280 x 800 |
+| Localized screenshots 1 to 5, in each of the six languages | `screenshots/<language>/1.png` to `5.png` | 1280 x 800 |
 | Small promo tile | `promo-440x280.png` | 440 x 280 |
 
 **Additional fields**
 
 - Official URL: none
-- Homepage URL: `https://github.com/imshm/sheets-dark-mode`
-- Support URL: `https://github.com/imshm/sheets-dark-mode/issues`
+- Homepage URL: `https://darkmode.imshyam.in`
+- Support URL: `https://darkmode.imshyam.in/support`
 - Mature content: off
 
 ## Tab "Privacy"
@@ -89,7 +90,7 @@ The extension changes the colors of Google Sheets, Docs and Slides, so its style
 
 **Data usage:** no box is ticked, nothing is collected. All three statements below are ticked.
 
-**Privacy policy URL:** `https://github.com/imshm/sheets-dark-mode/blob/main/PRIVACY.md`
+**Privacy policy URL:** `https://darkmode.imshyam.in/privacy`
 
 ## Tab "Distribution"
 
@@ -97,7 +98,4 @@ Public, free, all regions.
 
 ## Tab "Test instructions"
 
-```text
-No account is needed. Open any file in Google Sheets, Docs or Slides, for example this public one from Google: https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit
-It is dark at once. Click the icon to switch it off or to choose white cells.
-```
+Only the people at Google who check the extension can read this field ([Google says so](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions)). So it names our own example files. Their addresses do not belong into this public repository, the text is in `CLAUDE.local.md`.

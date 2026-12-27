@@ -1,0 +1,34 @@
+{
+  "sheet": {
+    "title": "House plan 2027",
+    "tab": "House plan",
+    "columns": ["Task", "Who", "Due", "Planned", "Spent", "Status"],
+    "paid": "Paid",
+    "total": "Total",
+    "chart": "Planned and spent",
+    "people": ["Asha", "Ben", "Chen", "Dina"],
+    "states": { "done": "Done", "work": "In progress", "late": "Late", "planned": "Planned" },
+    "tasks": ["Paint the kitchen", "New lamps", "Repair the roof", "Garden fence", "Bookshelf", "Bathroom tiles", "Solar panels", "Front door", "Smoke alarms", "New carpet", "Attic window", "Water pipes", "Garden shed"],
+    "dates": ["Jan 12", "Jan 20", "Feb 3", "Feb 18", "Mar 2", "Mar 15", "Apr 8", "Apr 22", "May 4", "May 18", "Jun 8", "Jul 1", "Aug 15"]
+  },
+  "doc": {
+    "title": "A week in the mountains",
+    "tab": "Plan",
+    "intro": "We leave on *Friday evening* and come back a week later. The hut has six beds, a small kitchen and [a map of all paths].",
+    "bringTitle": "What to bring",
+    "bring": ["Warm clothes, also in summer", "Rain jackets, the forecast is not good", "Something to read"],
+    "columns": ["Day", "Path", "Hours"],
+    "days": [["Saturday", "Around the lake"], ["Sunday", "To the old tower"], ["Monday", "Over the ridge, only when it is dry"]],
+    "end": "Please tell me by Wednesday if you are coming."
+  },
+  "pictures": {
+    "cells": "Dark cells. *Your colors stay.*",
+    "pages": "Dark pages, *easy to read*",
+    "menus": "Menus and panels *get dark too*",
+    "choose": "You choose *what gets dark*",
+    "everything": "Everything dark",
+    "white": "White cells, dark menus",
+    "files": "Your files *stay the same*",
+    "points": ["Only what you see changes", "Printed pages stay white", "Pictures keep their colors", "No account, no tracking", "Nothing from your files is sent"]
+  }
+}

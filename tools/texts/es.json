@@ -1,0 +1,34 @@
+{
+  "sheet": {
+    "title": "Arreglos de la casa 2027",
+    "tab": "Arreglos",
+    "columns": ["Tarea", "Quién", "Fecha", "Previsto", "Gastado", "Estado"],
+    "paid": "Pagado",
+    "total": "Total",
+    "chart": "Previsto y gastado",
+    "people": ["Ana", "Luis", "Carmen", "Diego"],
+    "states": { "done": "Hecho", "work": "En curso", "late": "Atrasado", "planned": "Pendiente" },
+    "tasks": ["Pintar la cocina", "Lámparas nuevas", "Reparar el techo", "Valla del jardín", "Estantería", "Azulejos del baño", "Paneles solares", "Puerta principal", "Detectores de humo", "Alfombra nueva", "Ventana del ático", "Tuberías", "Caseta de jardín"],
+    "dates": ["12 ene", "20 ene", "3 feb", "18 feb", "2 mar", "15 mar", "8 abr", "22 abr", "4 may", "18 may", "8 jun", "1 jul", "15 ago"]
+  },
+  "doc": {
+    "title": "Una semana en la montaña",
+    "tab": "Itinerario",
+    "intro": "Salimos el *viernes por la tarde* y volvemos una semana después. La cabaña tiene seis camas, una cocina pequeña y [un mapa de todos los senderos].",
+    "bringTitle": "Qué llevar",
+    "bring": ["Ropa de abrigo, también en verano", "Impermeables, el pronóstico no es bueno", "Algo para leer"],
+    "columns": ["Día", "Ruta", "Horas"],
+    "days": [["Sábado", "Alrededor del lago"], ["Domingo", "Hasta la torre vieja"], ["Lunes", "Por la cresta, solo con tiempo seco"]],
+    "end": "Por favor, dime a más tardar el miércoles si vienes."
+  },
+  "pictures": {
+    "cells": "Celdas oscuras. *Tus colores se mantienen.*",
+    "pages": "Páginas oscuras, *fáciles de leer*",
+    "menus": "Menús y paneles, *también oscuros*",
+    "choose": "Tú eliges *qué se oscurece*",
+    "everything": "Todo oscuro",
+    "white": "Celdas blancas, menús oscuros",
+    "files": "Tus archivos *siguen igual*",
+    "points": ["Solo cambia lo que ves", "Las páginas impresas siguen blancas", "Las imágenes conservan sus colores", "Sin cuenta ni rastreo", "No se envía nada de tus archivos"]
+  }
+}
