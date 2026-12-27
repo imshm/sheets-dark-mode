@@ -1,0 +1,102 @@
+# Chrome Web Store: texts and pictures for version 1.0.0
+
+Every grey block goes into one field. This folder is not part of the zip. The other languages are in `languages.md`.
+
+## Tab "Package"
+
+Upload `dist/sheets-dark-mode-1.0.0.zip` (made with `pnpm zip`). Title and summary come out of the zip, in every language.
+
+## Tab "Store listing"
+
+**Description**
+
+```text
+Sheets, Docs and Slides in the dark, with the cells and pages, and your own colors stay recognizable.
+
+WHAT GETS DARK
+• Menus, dialogs and tabs in all three programs
+• The cells in Sheets and the pages in Docs
+• Slides keep their own colors, only the menus around them get dark
+
+YOUR COLORS STAY
+A red cell is still red and a yellow one is still yellow, only deeper. Text can be read on every color. Pictures are not changed.
+
+YOUR FILES STAY THE SAME
+Only what you see on your screen changes. Your files, and what other people see, stay as they are.
+
+YOU CHOOSE
+• On and off with one click, or with a shortcut
+• Dark cells and pages, or white ones with dark menus
+• Always, or only while your computer is dark
+• For Sheets, Docs and Slides one by one
+
+PRIVATE
+No account, no tracking, no advertising, no server. Chrome says that this extension can "read and change your data on docs.google.com", because it has to work on these pages. It needs only colors and places. Nothing from your files is stored or sent, only your settings are saved in your browser. Everybody can check the code: https://github.com/imshm/sheets-dark-mode
+
+QUESTIONS AND IDEAS
+contact@imshyam.in
+
+Google Sheets, Google Docs and Google Slides are trademarks of Google LLC. This extension is not made or endorsed by Google.
+```
+
+**Category:** Tools
+
+**Language:** English
+
+**Graphic assets**
+
+| Field | File | Size |
+| --- | --- | --- |
+| Store icon | `icon-128.png` | 128 x 128 |
+| Screenshots 1 to 5 | `screenshot-1.png` to `screenshot-5.png` | 1280 x 800 |
+| Small promo tile | `promo-440x280.png` | 440 x 280 |
+
+**Additional fields**
+
+- Official URL: none
+- Homepage URL: `https://github.com/imshm/sheets-dark-mode`
+- Support URL: `https://github.com/imshm/sheets-dark-mode/issues`
+- Mature content: off
+
+## Tab "Privacy"
+
+**Single purpose description**
+
+```text
+Shows Google Sheets, Google Docs and Google Slides in dark colors: the menus, and if the user wants it, the cells and pages. It changes only how these pages look on the screen of the user, never the files.
+```
+
+**storage justification**
+
+```text
+Saves the settings of the user with chrome.storage.local: on or off, dark or white cells, always or only while the computer is dark, and in which of the three programs. Nothing else is saved, nothing is synced and nothing is sent.
+```
+
+**scripting justification**
+
+```text
+Used once after installing or updating: files in Google Sheets, Docs and Slides that are already open get the same style sheet and scripts of the package that new files get through the manifest. Without it, open files would stay light until they are loaded again, and people would think the extension does not work. No code is loaded from outside.
+```
+
+**Host permission justification**
+
+```text
+The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color and the position, and it does not read, store or send what is written in the files.
+```
+
+**Are you using remote code?** No, I am not using remote code.
+
+**Data usage:** no box is ticked, nothing is collected. All three statements below are ticked.
+
+**Privacy policy URL:** `https://github.com/imshm/sheets-dark-mode/blob/main/PRIVACY.md`
+
+## Tab "Distribution"
+
+Public, free, all regions.
+
+## Tab "Test instructions"
+
+```text
+No account is needed. Open any file in Google Sheets, Docs or Slides, for example this public one from Google: https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit
+It is dark at once. Click the icon to switch it off or to choose white cells.
+```
