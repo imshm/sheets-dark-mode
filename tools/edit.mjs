@@ -1,7 +1,7 @@
 // The most important promise: working in dark mode must not change what is saved in a file, what is copied out of it, or a chart that is downloaded.
 // Does the same work with and without the extension, in files that everybody with the link may edit, and compares the results.
-//   SHEET=<address> DOC=<address> node tools/edit.mjs      one of the two is enough
-// ONLY for our own test files. Every browser makes a tab of its own in the file and deletes it at the end.
+//   SHEET=<address> DOC=<address> SLIDES=<address> node tools/edit.mjs      one of the three is enough
+// ONLY for our own test files. Every browser makes a tab or a slide of its own in the file and deletes it at the end.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -47,7 +47,7 @@ const word = point(545, 335, 'left', 2); // "evening" in our example
 const toTheEndOfTheLine = press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End'); // on a Mac, "End" only scrolls
 const doc = [
   point(480, 288), toTheEndOfTheLine, type(' x'), // in the heading
-  point(500, 571), toTheEndOfTheLine, type(' x'), // in the table
+  point(620, 544), toTheEndOfTheLine, type(' x'), // in the table
   word, press('ControlOrMeta+u'), copy('a word'), press('ControlOrMeta+ArrowDown'), press('Enter'), type('Pasted: '), pasteCopied,
   press('Enter'), type('Normal, '), press('ControlOrMeta+b'), type('bold, '), press('ControlOrMeta+b'), press('ControlOrMeta+i'), type('italic'), press('ControlOrMeta+i'),
   press('Enter'), type('See https://example.com/x now'), // Google makes a link out of it
@@ -56,6 +56,13 @@ const doc = [
 ];
 const DOC_CHANGES = ['evening', 'Pasted:', 'bold,', 'italic', 'https://example.com/x', 'Marked', 'mountains x', 'lake x'];
 
+const slides = [
+  point(747, 380), toTheEndOfTheLine, type(' x'), // in the title
+  point(747, 380, 'left', 2), press('ControlOrMeta+b'), copy('a word'), // a word in bold
+  point(747, 478), type('Plan for the summer '), pasteCopied, // the text below, with the copied word
+  press('Shift+Home'), press('ControlOrMeta+k'), type('example.org'), press('Enter'), press('Escape'), press('Escape'), // a link
+  point(747, 380), press('Escape'), click('#fillColorMenuButton'), click('[aria-label="yellow" i], [aria-label*="yellow" i]'), // the box gets a color
+];
 /** The file as Google has saved it, only the tab of this browser. */
 async function savedSheet(context, address, page) {
   const name = (await page.locator('.docs-sheet-active-tab').innerText()).trim();
@@ -70,6 +77,14 @@ async function savedSheet(context, address, page) {
 async function savedDoc(context, address, page) {
   const tab = new URL(page.url()).searchParams.get('tab');
   return (await context.request.get(`https://docs.google.com/document/d/${idOf(address)}/export?format=html&tab=${tab}`)).text();
+}
+
+/** The slide as a drawing: every shape and letter with its color. */
+async function savedSlide(context, address, page) {
+  const slide = /id\.([\w-]+)/.exec(page.url())[1];
+  const drawing = await (await context.request.get(`https://docs.google.com/presentation/d/${idOf(address)}/export/svg?id=${idOf(address)}&pageid=${slide}`)).text();
+  // The names in it and the time stamp in a link are different every time.
+  return drawing.replaceAll(slide, 'slide').replace(/ id="[^"]*"|url\(#[^)]*\)/g, '').replace(/&amp;ust=\d+&amp;usg=[\w-]+/g, '');
 }
 
 /** Every text with all its styles. The names of classes and the numbers that Google gives to things are different every time, the styles are not. */
@@ -106,13 +121,13 @@ async function work(program, address, load) {
     if (state !== (load ? 'menus cells' : null)) throw new Error(`The page should be ${load ? 'dark' : 'light'}, but it is "${state}".`);
     await PREPARE[program](page);
     const copied = [];
-    for (const step of program === 'document' ? doc : sheet) await step(page, copied);
+    for (const step of { spreadsheets: sheet, document: doc, presentation: slides }[program]) await step(page, copied);
     const results = {};
     for (const [name, html] of copied) results[`copied: ${name}`] = await partsOf(context, html);
     if (program === 'spreadsheets') results['a downloaded chart'] = [await chartPicture(page)];
     await page.waitForTimeout(3500);
-    const html = await (program === 'document' ? savedDoc : savedSheet)(context, address, page);
-    results['saved in the file'] = await partsOf(context, html);
+    if (program === 'presentation') results['saved in the file'] = (await savedSlide(context, address, page)).match(/<[^>]+>/g);
+    else results['saved in the file'] = await partsOf(context, await (program === 'document' ? savedDoc : savedSheet)(context, address, page));
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
     await CLEAN_UP[program](page);
     return results;
@@ -125,7 +140,7 @@ async function work(program, address, load) {
 }
 
 let wrong = 0;
-await Promise.all([['spreadsheets', process.env.SHEET, SHEET_CHANGES], ['document', process.env.DOC, DOC_CHANGES]].filter(([, address]) => address).map(async ([program, address, changes]) => {
+await Promise.all([['spreadsheets', process.env.SHEET, SHEET_CHANGES], ['document', process.env.DOC, DOC_CHANGES], ['presentation', process.env.SLIDES, ['#ffab40', '#0097a7']]].filter(([, address]) => address).map(async ([program, address, changes]) => {
   const [ours, original] = await Promise.all([true, false].map((load) => work(program, address, load)));
   const lines = [];
   for (const [name, parts] of Object.entries(ours)) {

@@ -295,8 +295,8 @@
   }
 
   /* Small signs that are dark pictures. menus.js handles the ones that stand in a style rule, these stand in the page or in a file. */
-  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-charttype-select-icon > svg, .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)), [class*="docs-icon-autofit"], .docs-sheet-status-avs .goog-flat-menu-button-dropdown) {
-    filter: invert(1) hue-rotate(180deg); /* some of them are green, and green they stay */
+  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-charttype-select-icon > svg, .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)), [class*="docs-icon-autofit"], .docs-sheet-status-avs .goog-flat-menu-button-dropdown, .docs-sheet-active-tab .docs-sheet-tab-dropdown) {
+    filter: invert(1) hue-rotate(180deg); /* some of them are green or blue, and that they stay */
   }
   /* the same for signs that lie on the cells: with white cells they have to stay dark */
   html[data-dark-mode-for-sheets~="cells"] :is(.waffle-kennedy-column-menu-button:not(.column-button-entire-col-selected), .waffle-overflow-menu-material:not(.waffle-overflow-menu-material-white)) {

@@ -75,7 +75,7 @@ export const EDITING = {
 /** Places in our example document. */
 const WORD = [545, 335];
 const LINK = [478, 355];
-const IN_THE_TABLE = [500, 571];
+const IN_THE_TABLE = [620, 544];
 const word = point(...WORD, 'left', 2);
 EDITING.document = {
   'styles': click('#headingStyleSelect'), 'fonts': click('#docs-font-family'), 'text colour': all(word, click('#textColorButton')), 'highlight colour': all(word, click('#bgColorButton')), 'align': click('#alignButton'), 'line spacing': click('#lineSpacingMenuButton'), 'zoom': click('#zoomSelect'), 'mode': click('#docs-toolbar-mode-switcher'),
@@ -135,8 +135,9 @@ export const CLEAN_UP = {
   },
   document: async (page) => {
     await press('ControlOrMeta+Alt+Shift+z')(page); // back from suggesting to editing, only then a tab can be deleted
-    await click('.chapter-item-label-and-buttons-container-selected [aria-label="Tab options"]')(page);
-    await page.locator('.goog-menuitem:visible', { hasText: /^Delete/ }).first().click();
+    const deleting = page.locator('.goog-menuitem:visible', { hasText: /^Delete/ });
+    for (let i = 0; i < 3 && !(await deleting.count()); i += 1) await click('.chapter-item-label-and-buttons-container-selected [aria-label="Tab options"]')(page);
+    await deleting.first().click();
     await wait(page, 800);
     await page.locator('button, [role=button]', { hasText: /^(Delete|OK)$/ }).locator('visible=true').last().click({ timeout: 1500 }).catch(() => {}); // an empty tab goes without a question
     await wait(page, 1800);
