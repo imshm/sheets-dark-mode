@@ -15,7 +15,7 @@ export async function pretendToBeGoogle(context) {
     const address = new URL(route.request().url());
     if (address.protocol === 'chrome-extension:') return route.continue();
     if (address.host !== 'docs.google.com') { asked.push(address.href); return route.abort(); }
-    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: /\/(spreadsheets|document|presentation)\/d\/[^/]+\/edit|\/already-open$/.test(address.pathname) ? sheet : plain });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: /\/(spreadsheets|document|presentation)\/d\/[^/]+\/(?:edit|comment)?$|\/already-open$/.test(address.pathname) ? sheet : plain });
   });
   return asked;
 }
@@ -59,7 +59,8 @@ export async function openPopup(context, worker, file = null) {
   await popup.setViewportSize({ width: 320, height: 600 });
   if (file) {
     // A popup is not a tab. Here it is one, so it has to be told which tab stands behind it.
-    const id = await worker.evaluate(async (address) => (await chrome.tabs.query({})).find(({ url }) => url === address)?.id, file.url());
+    let id;
+    await expect.poll(async () => { id = await worker.evaluate(async (address) => (await chrome.tabs.query({})).find(({ url }) => url === address)?.id, file.url()); return id; }).toBeTruthy();
     await popup.addInitScript((tab) => { const { query } = chrome.tabs; chrome.tabs.query = async () => (await query.call(chrome.tabs, {})).filter((one) => one.id === tab); }, id);
   }
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);

@@ -6,10 +6,9 @@
   const GOOGLES_CLASS = 'docsDarkMode'; // Google has dark colors for its menus and keeps them up to date, but does not offer them yet
 
   const page = document.documentElement;
-  const program = programOf(location.pathname);
   const computer = matchMedia('(prefers-color-scheme: dark)');
   let settings = complete(readCopy());
-  let weAddedTheClass = false;
+  let weAddedTheClass = page.hasAttribute(MARK); // after an update this script starts again in a file that is already dark
 
   function readCopy() {
     try {
@@ -25,8 +24,15 @@
     } catch { /* then the page starts with the usual settings and corrects them a moment later */ }
   }
 
+  /** After an update or after switching the extension off, Chrome cuts the connection of the scripts in open files. A new one takes over, the old one has to be quiet. */
+  const isCutOff = () => !chrome.runtime?.id;
+
   function show() {
-    const parts = darkParts(settings, program, computer.matches);
+    if (isCutOff()) {
+      watcher.disconnect();
+      return;
+    }
+    const parts = darkParts(settings, programOf(location.pathname), computer.matches);
     if ((page.getAttribute(MARK) ?? '') !== parts) {
       if (parts) page.setAttribute(MARK, parts); else page.removeAttribute(MARK);
     }
@@ -58,7 +64,8 @@
   chrome.storage.local.get().then(take);
   chrome.storage.onChanged.addListener(() => chrome.storage.local.get().then(take));
   computer.addEventListener('change', show);
+  window.navigation?.addEventListener('currententrychange', show); // a new file gets its address only after a moment
   chrome.runtime.onMessage.addListener((question, sender, answer) => {
-    if (question === 'which program') answer(program);
+    if (question === 'which program') answer(programOf(location.pathname));
   });
 })();

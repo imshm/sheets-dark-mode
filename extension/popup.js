@@ -33,7 +33,7 @@ async function show() {
   document.body.classList.toggle('cells-dark', parts.includes('cells'));
 
   let say = '';
-  if (settings.on && !ready) say = text('loadAgain');
+  if (!ready) say = text('loadAgain');
   else if (settings.on && settings.when === 'computer' && !computer.matches) say = text('computerIsLight');
   else if (settings.on && program && !settings[program]) say = text('notHere');
   hint.textContent = say;
@@ -52,7 +52,12 @@ computer.addEventListener('change', show);
 chrome.storage.onChanged.addListener(async () => { settings = complete(await chrome.storage.local.get()); show(); });
 
 const shortcut = document.getElementById('shortcut');
-chrome.commands.getAll().then((all) => { shortcut.textContent = all.find(({ name }) => name === 'toggle')?.shortcut || text('noShortcut'); });
+chrome.commands.getAll().then((all) => {
+  const keys = all.find(({ name }) => name === 'toggle')?.shortcut;
+  shortcut.textContent = keys || text('noShortcut');
+  shortcut.title = text('changeShortcut');
+  shortcut.setAttribute('aria-label', `${keys || text('noShortcut')}, ${text('changeShortcut')}`);
+});
 shortcut.addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 
 chrome.storage.local.get().then((saved) => { settings = complete(saved); show(); });

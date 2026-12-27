@@ -17,7 +17,8 @@ test('the version is the same everywhere', () => {
 });
 
 test('only the permissions that are explained, and only the three programs', () => {
-  const pages = ['https://docs.google.com/spreadsheets/*', 'https://docs.google.com/document/*', 'https://docs.google.com/presentation/*'];
+  const programs = ['spreadsheets', 'document', 'presentation'];
+  const pages = [...programs.map((one) => `https://docs.google.com/${one}/*`), ...programs.map((one) => `https://docs.google.com/a/*/${one}/*`)];
   assert.deepEqual(manifest.permissions, ['scripting', 'storage']);
   assert.deepEqual(manifest.host_permissions, pages);
   for (const { matches } of manifest.content_scripts) assert.deepEqual(matches, pages);
@@ -37,7 +38,7 @@ test('nothing can be sent anywhere', () => {
 });
 
 test('the only addresses in the code are links for people', () => {
-  const allowed = ['https://imshyam.in', 'https://docs.google.com/spreadsheets/*', 'https://docs.google.com/document/*', 'https://docs.google.com/presentation/*'];
+  const allowed = ['https://imshyam.in', ...manifest.host_permissions];
   for (const file of code.concat('manifest.json')) for (const [address] of read(file).matchAll(/https?:\/\/[^\s"'`)]+/g)) assert.ok(allowed.includes(address), `${file}: ${address}`);
 });
 
@@ -47,8 +48,8 @@ test('no text becomes HTML or code', () => {
 
 test('the painting script does not keep or read what is written', () => {
   const paint = read('paint.js');
-  // fillText and strokeText get what is written as their first argument. It is only passed on, never looked at.
-  for (const name of ['fillText', 'strokeText']) assert.ok(paint.includes(`'${name}', '${name.replace('Text', 'Style')}', (context, color, text, x, y) => textColor(context, color, x, y)`), name);
+  // fillText and strokeText get what is written as their first argument. Chrome is asked how wide it is, nothing else happens with it.
+  for (const [name, style] of [['fillText', 'fillStyle'], ['strokeText', 'strokeStyle']]) assert.ok(paint.includes(`replace(context2d, '${name}', recolor('${style}', (context, color, text, x, y) => textColor(context, color, context.measureText(text).width, x, y)));`), name);
   assert.doesNotMatch(paint, /getImageData|toDataURL|toBlob|localStorage|postMessage|chrome\./);
 });
 

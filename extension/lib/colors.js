@@ -74,7 +74,7 @@
   function cellLightness({ l, c, h }) {
     const colored = clamp((c - 0.012) / 0.04);
     const kept = Math.max(l, 0.31 * colored); // the darkest reds and blues would disappear on dark paper
-    const turned = PAPER + (1 - l) * 0.56 + c * (0.42 + 0.9 * yellow(h));
+    const turned = PAPER + 0.022 * clamp((1 - l) / 0.035) + (1 - l) * 0.56 + c * (0.42 + 0.9 * yellow(h)); // the first step is for pale stripes, they would disappear
     const step = clamp((l - 0.42) / 0.26);
     return Math.min(BRIGHTEST_CELL + 0.035 * yellow(h) * colored, kept + (turned - kept) * step * step * (3 - 2 * step));
   }
@@ -132,14 +132,26 @@
   /** The same for a line. */
   const line = onCell('line', LINE);
 
-  /** The color of a small sign or of a part of a chart: strong colors are fine on dark paper, only dark and pale ones change. */
+  const isStrong = ({ l, c }) => c >= 0.06 && l >= 0.45 && l <= 0.9;
+
+  /** The color of a part of a chart: strong colors are fine on dark paper, only dark and pale ones change. */
   const mark = (color) => {
     const cell = typeof color === 'string' ? cellOf(color) : null;
-    if (!cell) return color;
-    const { l, c } = cell.before;
-    if (l < 0.45) return ink(color);
-    return c >= 0.06 && l <= 0.9 ? color : cell.css;
+    if (!cell || isStrong(cell.before)) return color;
+    return cell.before.l < (cell.before.c < 0.06 ? 0.7 : 0.45) ? ink(color) : cell.css;
   };
+
+  /** The color of a small sign on a cell, like a checkbox. */
+  const sign = (color, under) => {
+    const cell = typeof color === 'string' ? cellOf(color) : null;
+    return !cell || isStrong(cell.before) ? color : ink(color, under);
+  };
+
+  /** How different two colors look, from 0 to 1. */
+  const apart = (one, two) => remember(`apart ${one} ${two}`, () => {
+    const [first, second] = [cellOf(one), cellOf(two)];
+    return first && second ? distance(first.before, second.before) : 0;
+  });
 
   /** For the tests: what a color looks like. `y` is the brightness that contrast is counted with. */
   const look = (color) => {
@@ -149,5 +161,5 @@
     return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: 0.2126 * r + 0.7152 * g + 0.0722 * b };
   };
 
-  globalThis.darkSheetColors = { ground, ink, line, mark, look, remembered: () => memory.size };
+  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, look, remembered: () => memory.size };
 })();

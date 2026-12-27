@@ -12,13 +12,27 @@ const extension = path.join(import.meta.dirname, '../extension');
 const out = path.join(os.tmpdir(), 'sheets-dark-mode-audit');
 mkdirSync(out, { recursive: true });
 
-const menu = (id) => async (page) => { await page.click(`#${id}`, { timeout: 3000 }); };
+const press = (page, name) => page.locator('#docs-menubar .menu-button', { hasText: new RegExp(`^${name}$`) }).click({ force: true, timeout: 3000 });
+const menu = (name) => (page) => press(page, name);
+/** An entry of a menu that opens a window or a panel. */
+const entry = (name, text, then = async () => {}) => async (page) => {
+  await press(page, name);
+  await page.waitForTimeout(400);
+  await page.locator('.goog-menuitem:visible', { hasText: text }).first().click({ force: true, timeout: 3000 });
+  await page.waitForTimeout(2200);
+  await then(page);
+};
+const openFilter = async (page) => {
+  await page.getByText('Dismiss').first().click({ timeout: 1200 }).catch(() => {});
+  const [left, top] = await page.evaluate(() => { const box = [...document.querySelectorAll('canvas')].find((one) => one.width > 600).getBoundingClientRect(); return [box.left, box.top]; });
+  await page.mouse.click(left + 46 + 121 * 5 - 14, top + 50); // the sign in the cell "Major"
+};
 const keys = (combination) => async (page) => { await page.keyboard.press(combination); };
 const point = (x, y, button) => async (page) => { await page.mouse.click(x, y, { button }); };
 const SCENES = {
-  spreadsheets: { 'nothing open': null, ...Object.fromEntries(['file', 'edit', 'view', 'format', 'data', 'tools', 'help'].map((one) => [`menu ${one}`, menu(`docs-${one}-menu`)])), 'right click on a cell': point(420, 420, 'right'), 'zoom list': menu('t-zoom'), 'list of sheets': async (page) => { await page.click('.docs-sheet-all, .docs-sheet-button', { timeout: 3000 }); }, 'find': keys('ControlOrMeta+f'), 'shortcuts': keys('ControlOrMeta+/') },
-  document: { 'nothing open': null, ...Object.fromEntries(['file', 'edit', 'view', 'tools', 'help'].map((one) => [`menu ${one}`, menu(`docs-${one}-menu`)])), 'right click on the page': point(640, 300, 'right'), 'find': keys('ControlOrMeta+f'), 'word count': keys('ControlOrMeta+Shift+c'), 'shortcuts': keys('ControlOrMeta+/') },
-  presentation: { 'nothing open': null, ...Object.fromEntries(['file', 'edit', 'view', 'help'].map((one) => [`menu ${one}`, menu(`docs-${one}-menu`)])), 'right click on the slide': point(700, 420, 'right'), 'right click in the list': point(120, 200, 'right'), 'grid view': async (page) => { await page.click('#grid-view-toggle', { timeout: 3000 }); }, 'shortcuts': keys('ControlOrMeta+/') },
+  spreadsheets: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Data', 'Tools', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'column stats': entry('Data', 'Column stats'), 'protected ranges': entry('Data', 'Protect sheets'), 'named ranges': entry('Data', 'Named ranges'), 'filter': entry('Data', 'Create filter view', openFilter), 'print': async (page) => { await page.click('#t-print', { timeout: 3000 }); await page.waitForTimeout(3500); }, 'accessibility': entry('Tools', 'Accessibility'), 'replace': entry('Edit', 'Find and replace'), 'right click on a cell': point(420, 420, 'right'), 'zoom list': menu('t-zoom'), 'list of sheets': async (page) => { await page.click('.docs-sheet-all', { force: true, timeout: 3000 }); }, 'find': keys('ControlOrMeta+f'), 'shortcuts': keys('ControlOrMeta+/') },
+  document: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Tools', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'preferences': entry('Tools', 'Preferences'), 'details': entry('File', 'Details'), 'right click on the page': point(640, 300, 'right'), 'find': keys('ControlOrMeta+f'), 'word count': keys('ControlOrMeta+Shift+c'), 'shortcuts': keys('ControlOrMeta+/') },
+  presentation: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'right click on the slide': point(700, 420, 'right'), 'right click in the list': point(120, 200, 'right'), 'grid view': async (page) => { await page.click('#filmstrip-controls [aria-label*="Grid"], #grid-view-toggle', { force: true, timeout: 3000 }); }, 'shortcuts': keys('ControlOrMeta+/') },
 };
 
 /** Runs in the page. */
@@ -56,19 +70,20 @@ function findLeftovers() {
 }
 
 const wanted = process.argv.slice(2).filter((one) => one in FILES);
-const names = wanted.length ? wanted : ['links', 'letter', 'album'];
+const names = wanted.length ? wanted : ['students', 'links', 'letter', 'album'];
 const seen = new Map();
 const problems = [];
 await Promise.all(names.flatMap((file) => {
   const scenes = Object.entries(SCENES[FILES[file].split('/')[0]]);
-  // Three browsers for every file, each does a part of the scenes.
-  return [0, 1, 2].map(async (part) => {
+  // Several browsers for every file, each does a part of the scenes.
+  const PARTS = scenes.length > 15 ? 4 : 2;
+  return Array.from({ length: PARTS }, async (_, part) => {
     const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1360, height: 800 }, args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
     const page = await context.newPage();
     try {
       await page.goto(`https://docs.google.com/${FILES[file]}/edit`, { waitUntil: 'domcontentloaded', timeout: 40_000 });
       await page.waitForTimeout(6000);
-      for (const [scene, open] of scenes.filter((_, index) => index % 3 === part)) {
+      for (const [scene, open] of scenes.filter((_, index) => index % PARTS === part)) {
         try {
           if (open) { await open(page); await page.waitForTimeout(900); }
           await page.screenshot({ path: path.join(out, `${file}-${scene.replaceAll(' ', '-')}.png`) });
@@ -77,8 +92,8 @@ await Promise.all(names.flatMap((file) => {
             if (!seen.has(key)) seen.set(key, `${where}  [${scene}]`);
           }
         } catch (error) { problems.push(`${file}, ${scene}: ${error.message.split('\n')[0].slice(0, 120)}`); }
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
+        for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
+        await page.locator('.docs-sidebar-close:visible, [aria-label="Close"]:visible').first().click({ timeout: 400 }).catch(() => {});
         await page.waitForTimeout(250);
       }
     } catch (error) { problems.push(`${file}: ${error.message.split('\n')[0].slice(0, 140)}`); }

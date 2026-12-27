@@ -1,5 +1,6 @@
 /* Dark menus for Google Sheets, Docs and Slides. page.js puts the mark on <html>, without it nothing in here counts.
-   Almost all colors of Google's menus come from variables. Here they get the dark values that Google uses in its own dark products. */
+   Almost all colors of Google's menus come from variables. Here they get the dark values that Google uses in its own dark products.
+   Rules of Google with a fixed color get a dark copy from menus.js. Below is only what neither of the two can know. */
 
 html[data-dark-mode-for-sheets] {
   background: #131314;
@@ -197,6 +198,11 @@ html[data-dark-mode-for-sheets] body {
 
 /* ---------------------------------------------------------------- what has its own light color */
 
+/* Google writes "the color of white paper" for these texts, but they stand on a strong or dark color: names of people, buttons in the print window */
+html[data-dark-mode-for-sheets] :is(.kix-cursor-name, .docs-presence-plus-collab-widget-label, .activity-event-person-icon-text, .docs-material-button-flat-dark, .waffle-printing-print-button) {
+  color: #fff !important;
+}
+
 html[data-dark-mode-for-sheets] iframe {
   color-scheme: normal; /* or Chrome would paint a dark sheet behind a light page */
 }
@@ -205,13 +211,31 @@ html[data-dark-mode-for-sheets] iframe {
 html[data-dark-mode-for-sheets] :is(#formula-bar-name-box-wrapper, #formula-bar, #t-formula-bar-input, .waffle-name-box-container) {
   background-color: #131314 !important;
 }
+html[data-dark-mode-for-sheets] .waffle-name-box {
+  background-color: transparent !important;
+}
+html[data-dark-mode-for-sheets] .docs-sheet-tab-dropdown {
+  filter: invert(1) hue-rotate(180deg); /* the small arrow is a dark picture */
+}
 html[data-dark-mode-for-sheets] :is(.formula-bar-separator, .name-box-menu-separator, .jfk-progressBar-blocking .progress-bar-horizontal) {
   border-color: transparent;
   background-color: #3c4043;
 }
-/* the lines of the simple table that Sheets shows first */
+/* the simple table that Sheets shows first */
 html[data-dark-mode-for-sheets~="cells"] .waffle td {
   border-color: #ffffff1f;
+}
+html[data-dark-mode-for-sheets~="cells"] .waffle td:not(.freezebar-cell) {
+  background-color: #1e1e1e;
+}
+html[data-dark-mode-for-sheets] .waffle :is(.freezebar-vertical-handle, .freezebar-horizontal-handle) {
+  background-image: none;
+}
+html[data-dark-mode-for-sheets] .waffle-loading-progress-bg {
+  fill: #3c4043;
+}
+html[data-dark-mode-for-sheets] .waffle-ritz-protection-promo-lock {
+  filter: invert(1);
 }
 html[data-dark-mode-for-sheets] :is(#formula-bar, #formula-bar-dragger, #formula-bar-name-box-wrapper) {
   border-color: #3c4043;
@@ -251,7 +275,16 @@ html[data-dark-mode-for-sheets~="cells"] .cell-input:not(#t-formula-bar-input *)
   filter: invert(0.88) hue-rotate(180deg);
 }
 
-/* Docs: the text cursor has the color of the text, black on a dark page cannot be seen */
-html[data-dark-mode-for-sheets~="cells"] .kix-cursor-caret {
+/* Docs: the own text cursor has the color of the text, black on a dark page cannot be seen. The cursors of other people keep their colors. */
+html[data-dark-mode-for-sheets~="cells"] #kix-current-user-cursor-caret {
   border-color: #e8e8e8 !important;
+}
+/* Without pages, the paper is not painted but is the background of the editor */
+html[data-dark-mode-for-sheets~="cells"] .docs-body-pageless .kix-appview-editor {
+  background-color: #1e1e1e !important;
+}
+
+/* Lists that show a style in its own color, like the headings in Docs */
+html[data-dark-mode-for-sheets] .goog-menuitem-label[style*="color:"] {
+  filter: invert(0.9) hue-rotate(180deg);
 }

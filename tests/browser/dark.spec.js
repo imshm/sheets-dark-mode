@@ -91,7 +91,7 @@ for (const [name, address] of [['the list of files', 'https://docs.google.com/sp
   });
 }
 
-for (const address of [SHEET, 'https://docs.google.com/spreadsheets/u/1/d/abc/edit', 'https://docs.google.com/document/d/abc/edit?tab=t.0', 'https://docs.google.com/presentation/d/abc/edit#slide=id.p']) {
+for (const address of [SHEET, 'https://docs.google.com/spreadsheets/u/1/d/abc/edit', 'https://docs.google.com/document/d/abc/edit?tab=t.0', 'https://docs.google.com/presentation/d/abc/edit#slide=id.p', 'https://docs.google.com/a/example.com/spreadsheets/d/abc/edit', 'https://docs.google.com/document/d/abc/comment', 'https://docs.google.com/spreadsheets/d/abc/']) {
   test(`works at ${address}`, async ({ open }) => {
     expect(await mark(await open(address))).toBe('menus cells');
   });

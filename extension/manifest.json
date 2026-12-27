@@ -6,29 +6,78 @@
   "description": "__MSG_summary__",
   "default_locale": "en",
   "minimum_chrome_version": "120",
-  "permissions": ["scripting", "storage"],
-  "host_permissions": ["https://docs.google.com/spreadsheets/*", "https://docs.google.com/document/*", "https://docs.google.com/presentation/*"],
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://docs.google.com/spreadsheets/*",
+    "https://docs.google.com/document/*",
+    "https://docs.google.com/presentation/*",
+    "https://docs.google.com/a/*/spreadsheets/*",
+    "https://docs.google.com/a/*/document/*",
+    "https://docs.google.com/a/*/presentation/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "__MSG_name__",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
   },
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js"
+  },
   "commands": {
-    "toggle": { "suggested_key": { "default": "Alt+Shift+D" }, "description": "__MSG_shortcut__" }
+    "toggle": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "__MSG_shortcut__"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["https://docs.google.com/spreadsheets/*", "https://docs.google.com/document/*", "https://docs.google.com/presentation/*"],
-      "js": ["lib/colors.js", "paint.js"],
+      "matches": [
+        "https://docs.google.com/spreadsheets/*",
+        "https://docs.google.com/document/*",
+        "https://docs.google.com/presentation/*",
+        "https://docs.google.com/a/*/spreadsheets/*",
+        "https://docs.google.com/a/*/document/*",
+        "https://docs.google.com/a/*/presentation/*"
+      ],
+      "js": [
+        "lib/colors.js",
+        "menus.js",
+        "paint.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://docs.google.com/spreadsheets/*", "https://docs.google.com/document/*", "https://docs.google.com/presentation/*"],
-      "css": ["page.css"],
-      "js": ["lib/settings.js", "page.js"],
+      "matches": [
+        "https://docs.google.com/spreadsheets/*",
+        "https://docs.google.com/document/*",
+        "https://docs.google.com/presentation/*",
+        "https://docs.google.com/a/*/spreadsheets/*",
+        "https://docs.google.com/a/*/document/*",
+        "https://docs.google.com/a/*/presentation/*"
+      ],
+      "css": [
+        "page.css"
+      ],
+      "js": [
+        "lib/settings.js",
+        "page.js"
+      ],
       "run_at": "document_start"
     }
   ],

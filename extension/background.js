@@ -5,14 +5,16 @@ const [inThePage, besideThePage] = chrome.runtime.getManifest().content_scripts;
 
 /** Files that were already open when the extension came get dark as well, without loading them again. */
 async function startInOpenTabs() {
-  for (const { id } of await chrome.tabs.query({ url: besideThePage.matches })) {
+  const tabs = await chrome.tabs.query({ url: besideThePage.matches });
+  // All at the same time: a file that waits with a question of the browser must not stop the others.
+  await Promise.all(tabs.map(async ({ id }) => {
     const target = { tabId: id };
     try {
       await chrome.scripting.insertCSS({ target, files: besideThePage.css });
       await chrome.scripting.executeScript({ target, files: inThePage.js, world: 'MAIN' });
       await chrome.scripting.executeScript({ target, files: besideThePage.js });
     } catch { /* a tab that sleeps or shows an error page: it gets dark when it is loaded the next time */ }
-  }
+  }));
 }
 chrome.runtime.onInstalled.addListener(startInOpenTabs);
 

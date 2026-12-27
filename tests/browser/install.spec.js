@@ -28,6 +28,27 @@ test('a file that was already open gets dark right after installing, without loa
   expect((await cellOf(page, CELLS[0])).cell).toBe(globalThis.darkSheetColors.ground('#ffffff'));
 });
 
+test('after an update, a file that stayed open can still be switched off and on completely', async ({ context, open, worker }) => {
+  const page = await open();
+  expect(await mark(page)).toBe('menus cells');
+  // Loading the extension again on Chrome's own page does the same as an update: the old scripts lose their connection.
+  const id = new URL(worker.url()).host;
+  const manager = await context.newPage();
+  await manager.goto('chrome://extensions');
+  await manager.evaluate(async (one) => { await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }); await chrome.developerPrivate.reload(one, { failQuietly: true }); }, id);
+  await expect.poll(() => manager.goto(`chrome-extension://${id}/popup.html`).then(() => true, () => false)).toBe(true); // from here the new extension can be asked
+  const next = manager;
+  await expect.poll(() => next.evaluate(async (address) => { const tab = (await chrome.tabs.query({})).find(({ url }) => url === address); return chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null); }, SHEET)).toBe('spreadsheets');
+  const state = async () => ({ mark: await mark(page), googlesClass: await page.evaluate(() => document.body.classList.contains('docsDarkMode')), cell: (await cellOf(page, CELLS[0])).cell });
+  await next.evaluate(() => chrome.storage.local.set({ on: false }));
+  await expect.poll(state).toEqual({ mark: null, googlesClass: false, cell: '#ffffff' });
+  await page.waitForTimeout(500);
+  expect(await state()).toEqual({ mark: null, googlesClass: false, cell: '#ffffff' });
+  await next.evaluate(() => chrome.storage.local.set({ on: true }));
+  await expect.poll(state).toEqual({ mark: 'menus cells', googlesClass: true, cell: globalThis.darkSheetColors.ground('#ffffff') });
+  expect(page.errors).toEqual([]);
+});
+
 test('the shortcut switches off and on', async ({ open, worker }) => {
   const page = await open();
   const press = () => worker.evaluate(() => chrome.commands.onCommand.dispatch('toggle'));

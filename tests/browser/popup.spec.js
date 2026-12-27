@@ -17,7 +17,7 @@ test('every choice is saved and shown', async ({ context, worker }) => {
   await popup.getByRole('radio', { name: 'White, only menus dark' }).check();
   await popup.getByRole('radio', { name: 'When my computer is dark' }).check();
   await popup.getByRole('checkbox', { name: 'Slides' }).uncheck();
-  expect(await saved(worker)).toEqual({ cells: false, when: 'computer', presentation: false });
+  await expect.poll(() => saved(worker)).toEqual({ cells: false, when: 'computer', presentation: false });
   await popup.reload();
   await expect(popup.getByRole('radio', { name: 'White, only menus dark' })).toBeChecked();
   await expect(popup.getByRole('radio', { name: 'When my computer is dark' })).toBeChecked();
@@ -31,11 +31,16 @@ test('a broken value in the storage cannot break anything', async ({ context, op
   await expect((await openPopup(context, worker)).getByRole('switch')).toBeChecked();
 });
 
-test('it says when a file has to be loaded again', async ({ context, worker }) => {
+test('it says when a file has no connection, also when it is switched off', async ({ context, worker }) => {
+  // Right after installing, the extension connects the files that are open. This one has to come later.
+  await worker.evaluate(() => new Promise((done) => { setTimeout(done, 800); }));
   const file = await context.newPage();
   await file.goto('https://docs.google.com/forms/already-open');
   await file.evaluate((address) => history.pushState({}, '', address), SHEET);
   const popup = await openPopup(context, worker, file);
+  await expect(popup.getByRole('status')).toHaveText(/Load it again once/);
+  await popup.getByRole('switch').click();
+  await expect(popup.getByRole('switch')).not.toBeChecked();
   await expect(popup.getByRole('status')).toHaveText(/Load it again once/);
 });
 

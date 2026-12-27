@@ -18,6 +18,16 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   #docs-chrome { height: 40px; background: var(--gm3-sys-color-surface-container-low, #f8fafd); color: var(--gm3-sys-color-on-surface, #1f1f1f); }
   .cell-input { width: 100px; height: 20px; background-color: var(--gm3-sys-color-surface, #fff); }
   #t-formula-bar-input .cell-input { color: var(--gm3-sys-color-on-surface, #1f1f1f); }
+  /* fixed colors, like in the older windows of Google */
+  .old-window { background: #fff; color: rgba(0, 0, 0, .54); border: 1px solid #dadada; }
+  .old-window .title, .old-window .name:not(.is-new, .is-big) { color: #333 !important; }
+  .old-window .button { background-color: #1a73e8; color: #fff; }
+  .old-window .hover { background-color: rgba(0, 0, 0, .08); }
+  .title.stronger { color: rgb(204, 0, 0); }
+  .title { color: #111; }
+  .cell-input.fixed { color: #000; background-color: #fff; }
+  .colorswatch { background-color: #fff2cc; }
+  @media print { .old-window { background: #fefefe; } }
 </style></head>
 <body class="docs-gm">
   <div id="docs-chrome">File Edit View</div>
@@ -26,7 +36,8 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
     <div class="ritz"><table class="waffle"><tr><td class="s0">A</td><td class="s1">B</td></tr></table></div></div>
   <canvas id="grid" width="400" height="120"></canvas>
   <div class="waffle-objwrap-gvizchart"><canvas id="chart" width="100" height="60"></canvas></div>
-  <div class="cell-input" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text</div>
+  <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p></div><p class="title stronger">Late</p><i class="colorswatch">x</i>
+  <div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text</div>
   <script>
     const cells = ${JSON.stringify(CELLS)};
     const context = document.getElementById('grid').getContext('2d');

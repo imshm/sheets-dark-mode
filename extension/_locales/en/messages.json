@@ -51,12 +51,15 @@
     "message": "Report a problem"
   },
   "loadAgain": {
-    "message": "This file was open before. Load it again once, then it gets dark."
+    "message": "This file has no connection to the extension yet. Load it again once."
   },
   "computerIsLight": {
     "message": "Your computer is light right now, so your files are light too."
   },
   "notHere": {
     "message": "Dark mode is switched off for this program, see below."
+  },
+  "changeShortcut": {
+    "message": "Change the shortcut"
   }
 }
