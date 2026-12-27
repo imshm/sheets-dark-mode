@@ -459,7 +459,7 @@
     turnCharts();
   }
 
-  const isMarked = () => (page.getAttribute(MARK) ?? '').split(' ').includes('cells');
+  const isMarked = () => (page.getAttribute(MARK) ?? page.getAttribute(`${MARK}-copying`) ?? '').split(' ').includes('cells');
   function follow() {
     if (isMarked() === on) return;
     on = isMarked();

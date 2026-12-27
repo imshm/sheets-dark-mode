@@ -23,14 +23,16 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - `pnpm test` (10 seconds). `pnpm test:unit` and `pnpm test:browser` alone
 - `pnpm palette` draws the colors of Sheets before and after. **Open the picture after every change in `colors.js`**
 - `pnpm look` photographs Google's public example files with the extension, `pnpm audit:look` lists places that are still light or hard to read, also in open menus. **Run both after a change in `page.css` or `paint.js`, and when somebody reports that Google changed something**
-- `pnpm paper` prints real files with and without the extension and compares the paper. It has to be exactly the same
+- `pnpm promises` checks our promises on real files, with and without the extension: the paper in both ways of printing, and every style in the box for editing a cell. **Run it before every release**
+- `SHEET=<address> DOC=<address> pnpm pictures` makes the pictures for the store, `pnpm popup` photographs the popup in every language
+- `node tools/edit.mjs <address of our own test sheet>` really types into cells and compares what Google has saved. Only for our own test sheet
 - `pnpm zip` makes `dist/sheets-dark-mode-<version>.zip`, `EXTENSION_DIR=dist/unpacked pnpm test:browser` tests what is really in it
 
 ## Rules
 
-- **Never change the file.** Sheets reads computed colors from the box in which a cell is edited (`.cell-input`) and saves them. So `color` and `background-color` stay as they are there, only a `filter` turns the picture around. Other dark modes damaged files this way.
+- **Never change the file.** Sheets reads computed colors from the box in which a cell is edited (`.cell-input`) and saves them, also those of a link in it. So every style in there has to be exactly Google's: `page.css` takes the value of all variables away there, `menus.js` leaves it out with `:not(.cell-input, .cell-input *)`, and only a `filter` turns the picture around. Other dark modes damaged files this way.
 - **A text is never looked at.** `paint.js` gets the letters of `fillText`, asks Chrome how wide they are and passes them on. No network, no other storage than the settings.
-- **Paper stays white, and only canvases on the page are changed.** Google paints for the printer in the browser, and it prepares pictures and drawings on canvases that are not on the page.
+- **Paper stays white, and only canvases on the page are changed.** Google paints for the printer in the browser, and it prepares pictures and drawings on canvases that are not on the page. All our styles stand in `@media screen`. Chrome's own print menu prints the screen, so the cells are painted again in their real colors for that moment.
 - **If something cannot get dark, it stays light and readable.** Never light text on a light place.
 - A bug gets a failing test first, then the fix.
 - No new permission without the owner's yes.
@@ -44,6 +46,9 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - Google paints again only when `document.documentElement.clientHeight` really changes. So `paintAgain` makes it one pixel lower for 300 ms. Charts are not painted again, they get a filter until then.
 - Most of Google's older windows (filter, print, statistics) have fixed colors. `menus.js` handles all of them at once: about 2,000 copies in 0.1 seconds. The copies stand directly behind their originals and use `:where()`, so the order and weight of Google's rules stay the same. Only what neither the variables nor this script can know stands in `page.css`.
 - After an update of the extension the old `page.js` keeps running in open files without a connection. It has to be quiet (`isCutOff`), or it fights with the new one.
+- In a chart a strong color stays as it is, so the black or white number on it has to stay as well. `paint.js` remembers the parts of a chart for that. A text on a picture is written twice: in its own color on the picture, in the new color beside it.
+- Some places of Slides are dark without us (slide show, theme builder). There Google's variables need their original value (`initial`).
+- `page.js` works only where `[id^="docs-"]` or a class with `docs-` on `<body>` exists. The error page for a deleted file has neither, and its text has no color of its own.
 - Until the cells are painted, Sheets shows a simple table with its colors in a `<style>`. `darkPreview` gives it the same colors, or there would be a white flash.
 - Chrome loads a file only once per page, also when it stands in two groups of `content_scripts`. So `colors.js` is only in the group of the page.
 - Adding a class that is there already still wakes up a MutationObserver. Ask first, or it runs for ever.

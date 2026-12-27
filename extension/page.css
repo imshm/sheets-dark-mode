@@ -206,11 +206,14 @@
   html[data-dark-mode-for-sheets] .docs-material-button-flat-dark.docs-material-button-disabled {
     color: #ffffff4d !important;
   }
-  /* The other way round: these places of Slides are dark also without us, with the color that is light in Google's dark set */
+  /* The other way round: these places of Slides are dark also without us */
   html[data-dark-mode-for-sheets] :is(.punch-full-window-overlay, .punch-full-screen-element, .punch-present-iframe, .punch-masters, #punch-masterstitlebar, .punch-mastersfilmstrip-container) {
-    --gm3-sys-color-inverse-surface: #303030;
-    --gm3-sys-color-inverse-on-surface: #f2f2f2;
-    --gm3-sys-color-surface: #fff;
+    --gm3-sys-color-inverse-surface: initial; /* without a value, the original color of Google counts */
+    --gm3-sys-color-inverse-on-surface: initial;
+    --gm3-sys-color-surface: initial;
+    --gm3-sys-color-surface-variant: initial;
+    --gm3-sys-color-on-surface-variant: initial;
+    --gm3-sys-color-outline-variant: initial;
   }
   /* The hit of a search on a slide, and the field for drawing a sign in Docs: what lies behind them stays light */
   html[data-dark-mode-for-sheets] .sketchy-text-find-match-overlay {

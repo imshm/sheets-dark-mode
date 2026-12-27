@@ -113,6 +113,34 @@ test('with white cells the first simple table is white too', async ({ open, set 
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.waffle .s0')).backgroundColor)).toBe('rgb(255, 255, 255)');
 });
 
+test('text copied out of a window has the colors of Google, and nothing is painted again for it', async ({ open }) => {
+  const page = await open();
+  const colors = () => page.evaluate(() => { const { color, backgroundColor } = getComputedStyle(document.querySelector('.old-window')); return [color, backgroundColor]; });
+  const dark = await colors();
+  expect(await page.evaluate(() => {
+    getSelection().selectAllChildren(document.querySelector('.old-window .title'));
+    const before = window.painted;
+    // A real copy would write over the clipboard of this computer. Chrome reads the colors right after this event.
+    document.querySelector('.old-window .title').dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true }));
+    const { color, backgroundColor } = getComputedStyle(document.querySelector('.old-window'));
+    return new Promise((done) => { setTimeout(() => done({ color, backgroundColor, paintedAgain: window.painted - before }), 500); });
+  })).toEqual({ color: 'rgba(0, 0, 0, 0.54)', backgroundColor: 'rgb(255, 255, 255)', paintedAgain: 0 });
+  expect(await colors()).toEqual(dark);
+  expect(await mark(page)).toBe('menus cells');
+});
+
+test('when Google copies cells itself, nothing changes for a moment', async ({ open }) => {
+  const page = await open();
+  expect(await page.evaluate(() => {
+    getSelection().selectAllChildren(document.querySelector('.old-window .title'));
+    const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true });
+    event.preventDefault();
+    document.body.addEventListener('copy', (one) => one.preventDefault(), { once: true });
+    document.querySelector('.old-window .title').dispatchEvent(event);
+    return document.documentElement.getAttribute('data-dark-mode-for-sheets');
+  })).toBe('menus cells');
+});
+
 for (const [name, address] of [['the list of files', 'https://docs.google.com/spreadsheets/u/0/'], ['a published sheet', 'https://docs.google.com/spreadsheets/d/e/2PACX-1v/pubhtml'], ['the slide show', 'https://docs.google.com/presentation/d/abc/present'], ['a preview', 'https://docs.google.com/document/d/abc/preview'], ['a form', 'https://docs.google.com/forms/d/abc/edit']]) {
   test(`${name} is left alone`, async ({ open }) => {
     const page = await open(address);
