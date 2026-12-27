@@ -17,10 +17,14 @@ async function whatIsOpen() {
   if (!program) return { program: null, ready: true };
   return { program, ready: (await chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null)) === program };
 }
-const open = whatIsOpen();
+/** A big file can be busy and answer late. The settings do not wait for it, only the hint does. */
+let behind = { program: null, ready: true };
+whatIsOpen().then((found) => { behind = found; show(); });
 
-async function show() {
-  const { program, ready } = await open;
+function show() {
+  if (!settings) return;
+  const { program, ready } = behind;
+  document.body.classList.remove('is-loading');
   on.checked = settings.on;
   for (const input of form.elements) {
     if (input.type === 'radio') input.checked = String(settings[input.name]) === input.value;
@@ -60,4 +64,4 @@ chrome.commands.getAll().then((all) => {
 });
 shortcut.addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 
-chrome.storage.local.get().then((saved) => { settings = complete(saved); show(); });
+chrome.storage.local.get().catch(() => ({})).then((saved) => { settings = complete(saved); show(); });

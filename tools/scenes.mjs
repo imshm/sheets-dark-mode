@@ -89,6 +89,23 @@ EDITING.document = {
   'the @ menu': all(press('ControlOrMeta+End'), press('Enter'), type('@')), 'a suggestion': all(press('ControlOrMeta+Alt+Shift+x'), press('ControlOrMeta+End'), type(' Or later?')), 'a footnote': all(word, press('ControlOrMeta+Alt+f'), type('See the map.')), 'menu of a document tab': click('.chapter-item-label-and-buttons-container-selected [aria-label="Tab options"]'),
 };
 
+/** The box with the title is chosen, or somebody writes in it. */
+const TITLE = [747, 380];
+const chosen = all(point(...TITLE), press('Escape'));
+const written = point(...TITLE, 'left', 2);
+EDITING.presentation = {
+  'nothing open': async () => {}, ...menus('File', 'Edit', 'View', 'Insert', 'Format', 'Slide', 'Arrange', 'Tools', 'Extensions'), 'menu Format with a text': all(chosen, menu('Format')), 'menu Arrange with a box': all(chosen, menu('Arrange')),
+  'new slide with layout': click('#newSlideMenuButton'), 'zoom': click('#zoomSelect'), 'shapes': all(click('#shapeButton'), item('Shapes')), 'lines': click('#lineMenuButton'), 'background': click('#slideBackgroundButton'), 'background colour': all(click('#slideBackgroundButton'), click('.modal-dialog [aria-haspopup="true"], .modal-dialog [aria-label*="olour"]')), 'layout': click('#slideLayoutMenuButton'),
+  'themes': all(click('#slideThemeButton'), (page) => wait(page, 2500)), 'motion': all(click('#slideTransitionButton'), (page) => wait(page, 1500)), 'transitions': all(click('#slideTransitionButton'), (page) => wait(page, 1500), words('None')), 'animation': all(chosen, entry('Insert', 'Animation')),
+  'fill colour': all(chosen, click('#fillColorMenuButton')), 'border colour': all(chosen, click('#lineColorMenuButton')), 'border weight': all(chosen, click('#lineWidthMenuButton')), 'border dash': all(chosen, click('#lineDashingMenuButton')), 'fonts': all(chosen, click('#docs-font-family')), 'text colour': all(written, click('#textColorButton')), 'highlight colour': all(written, click('#bgColorButton')), 'more buttons': all(chosen, click('#moreButton')),
+  'format options': all(chosen, entry('Format', 'Format options')), 'size and rotation': all(chosen, entry('Format', 'Format options'), words('Size & rotation')), 'drop shadow': all(chosen, entry('Format', 'Format options'), words('Drop shadow')),
+  'insert link': all(written, press('ControlOrMeta+k')), 'insert comment': all(chosen, press('ControlOrMeta+Alt+m')), 'a comment': all(chosen, press('ControlOrMeta+Alt+m'), type('Is this right?'), press('ControlOrMeta+Enter')),
+  'right click on a box': all(chosen, point(...TITLE, 'right')), 'right click on the slide': point(747, 640, 'right'), 'right click in the list': point(127, 175, 'right'), 'insert shape': entry('Insert', 'Shape'), 'insert table': entry('Insert', 'Table'), 'diagrams': all(entry('Insert', 'Diagram'), item('Grid'), (page) => wait(page, 2000)), 'word art': entry('Insert', 'Word art'), 'slide numbers': entry('Insert', 'Slide numbers'),
+  'guides': entry('View', 'Guides'), 'edit guides': entry('View', 'Guides', 'Edit guides'), 'live pointers': click('#livePointerDropdownMenuButton'), 'start of the slide show': click('#punch-start-presentation-container [aria-haspopup="true"], [aria-label*="tart slideshow"][aria-haspopup="true"]'), 'theme builder': entry('View', 'Theme builder'), 'grid view': entry('View', 'Grid view'),
+  'page setup': entry('File', 'Page setup'), 'find and replace': press('ControlOrMeta+Shift+h'), 'spelling': entry('Tools', 'Spelling', 'Spell check'), 'dictionary': entry('Tools', 'Dictionary'), 'linked objects': entry('Tools', 'Linked objects'), 'questions': entry('Tools', 'Q&A history'), 'preferences': entry('Tools', 'Preferences'), 'accessibility': entry('Tools', 'Accessibility'), 'shortcuts': press('ControlOrMeta+/'),
+  'media': all(words('Media'), (page) => wait(page, 2000)), 'uploads': all(words('Uploads'), (page) => wait(page, 2000)), 'transform': all(words('Transform'), (page) => wait(page, 2000)),
+};
+
 /** Before the scenes, and after them. Every browser works in a tab of its own, so they do not disturb each other, and the tab is deleted at the end. */
 export const PREPARE = {
   spreadsheets: async (page) => {
@@ -101,6 +118,10 @@ export const PREPARE = {
     await entry('Insert', /^Tab/)(page);
     await paste(DOC_HTML)(page);
     await wait(page, 1500);
+  },
+  presentation: async (page) => {
+    await entry('Slide', 'Duplicate slide')(page);
+    await all(written, press('ControlOrMeta+a'), type('A week in the mountains'), press('Escape'), press('Escape'))(page);
   },
 };
 export const CLEAN_UP = {
@@ -119,5 +140,9 @@ export const CLEAN_UP = {
     await wait(page, 800);
     await page.locator('button, [role=button]', { hasText: /^(Delete|OK)$/ }).locator('visible=true').last().click({ timeout: 1500 }).catch(() => {}); // an empty tab goes without a question
     await wait(page, 1800);
+  },
+  presentation: async (page) => {
+    await all(press('Escape'), entry('Slide', 'Delete slide'))(page);
+    await wait(page, 1500);
   },
 };

@@ -17,6 +17,10 @@
   const FIELD = /input|textarea|select|radio|checkbox|button/i;
   const OTHER_MEDIA = /print|prefers-color-scheme|forced-colors|high-contrast/;
   const LINES = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color'];
+  // `var(--of-a-field, #5f6368)`: often Google gives such a variable no value, then the color behind it counts. page.css has only the main variables.
+  const RESERVE = /var\((--(?!gm3-sys-color|ws-sys-color)[\w-]+), ?(#[\da-f]{3,8}|rgba?\([^()]+\)|white|black)\)/i;
+  /** With a variable in `border: 1px solid var(…)`, Chrome says nothing about `border-top-color`. The color stands in the short form then. */
+  const shortFormsOf = (property) => (property.startsWith('border-') ? [property.replace('-color', ''), 'border-color', 'border'] : [property.replace('-color', '')]);
 
   const pen = document.createElement('canvas').getContext('2d');
   /** `white`, `rgb(0, 0, 0)` and all other ways to write a color become the two that colors.js knows. */
@@ -70,11 +74,15 @@
 
   function darkCopyOf({ selectorText, style }) {
     const changes = [];
+    const write = (property, value, from = property) => changes.push(`${property}: ${value}${style.getPropertyPriority(from) ? ' !important' : ''}`);
     const change = (property, newColor) => {
-      const before = plain(style.getPropertyValue(property));
+      const from = [property, ...shortFormsOf(property)].find((one) => style.getPropertyValue(one)) ?? property;
+      const value = style.getPropertyValue(from);
+      const [, name, reserve] = (!/color-mix|gradient/.test(value) && RESERVE.exec(value)) || [];
+      const before = plain(reserve ?? (from === property ? value : ''));
       if (!before || alphaOf(before) === 0) return before;
       const after = newColor(before);
-      if (after !== before) changes.push(`${property}: ${after}${style.getPropertyPriority(property) ? ' !important' : ''}`);
+      if (after !== before) write(property, name ? `var(${name}, ${after})` : after, from);
       return before;
     };
     const area = change('background-color', darkArea);
@@ -85,7 +93,7 @@
       for (const property of ['background-image', 'content']) {
         const before = style.getPropertyValue(property);
         const after = lightPicture(before);
-        if (after !== before) changes.push(`${property}: ${after}${style.getPropertyPriority(property) ? ' !important' : ''}`);
+        if (after !== before) write(property, after);
       }
     }
     for (const property of LINES) change(property, FIELD.test(selectorText) ? darkEdge : darkLine);

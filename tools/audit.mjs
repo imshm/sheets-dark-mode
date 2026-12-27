@@ -1,7 +1,7 @@
 // Looks for places that are still light, hard to read or gone in dark mode, with menus, windows and panels open.
 //   pnpm audit:look                      Google's public example files
 //   pnpm audit:look links                only this file, the names are in google.mjs
-//   SHEET=<address> pnpm audit:look      our own test sheet, where everything may be changed. DOC=<address> for our own document.
+//   SHEET=<address> pnpm audit:look      our own test sheet, where everything may be changed. DOC=… and SLIDES=… for the other two.
 //                                        Add the name of a scene to see only that one
 // Run it after every change in page.css, menus.js and paint.js, and when somebody reports that Google changed something. Then look at the pictures too.
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -84,7 +84,7 @@ async function findLost([dark, original, places]) {
     .filter(([kind, , , before, after]) => before >= 0.12 && after < (kind === 'gone' ? 0.45 : 0.6) * before && after < (kind === 'gone' ? 0.14 : 0.3));
 }
 
-const own = { spreadsheets: process.env.SHEET, document: process.env.DOC };
+const own = { spreadsheets: process.env.SHEET, document: process.env.DOC, presentation: process.env.SLIDES };
 const isOwn = Object.values(own).some(Boolean);
 const given = process.argv.slice(2);
 const jobs = [];

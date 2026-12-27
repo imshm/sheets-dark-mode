@@ -77,3 +77,15 @@ test('a black or grey picture in a style rule gets light, one with several color
   await set({ on: false });
   await expect.poll(icons).toEqual({ black: '#000000', grey: '#5f6368', blue: '#1a73e8', white: '#ffffff', sample: '#000000' });
 });
+
+test('a color that stands as a reserve in a variable gets dark, a variable with a value counts as before', async ({ open, set }) => {
+  const page = await open();
+  const people = await styleOf(page, '.people');
+  expect(light(people.backgroundColor)).toBeLessThan(0.3);
+  expect(light(people.color)).toBeGreaterThan(0.65);
+  expect(light(people.borderTopColor)).toBeLessThan(0.5);
+  expect(await styleOf(page, '.people .chosen')).toMatchObject({ backgroundColor: 'rgb(26, 115, 232)', color: 'rgb(255, 255, 255)' });
+  expect((await styleOf(page, '.people .given')).color).toBe('rgb(204, 0, 0)');
+  await set({ on: false });
+  await expect.poll(() => styleOf(page, '.people')).toEqual({ color: 'rgb(95, 99, 104)', backgroundColor: 'rgb(255, 255, 255)', borderTopColor: 'rgb(218, 220, 224)' });
+});

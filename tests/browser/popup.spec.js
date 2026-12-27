@@ -25,6 +25,25 @@ test('every choice is saved and shown', async ({ context, worker }) => {
   await expect(popup.getByRole('checkbox', { name: 'Docs' })).toBeChecked();
 });
 
+test('the settings are shown at once, also when the file behind the popup is busy and does not answer', async ({ context, open, set, worker }) => {
+  await set({ presentation: false });
+  const file = await open();
+  await context.addInitScript(() => { if (globalThis.chrome?.tabs) chrome.tabs.sendMessage = () => new Promise(() => {}); });
+  const popup = await openPopup(context, worker, file);
+  await expect(popup.getByRole('switch')).toBeChecked({ timeout: 700 });
+  await expect(popup.getByRole('checkbox', { name: 'Docs' })).toBeChecked({ timeout: 100 });
+  await expect(popup.getByRole('checkbox', { name: 'Slides' })).not.toBeChecked();
+  await popup.getByRole('switch').click();
+  await expect.poll(() => mark(file)).toBe(null);
+});
+
+test('nobody can click before the settings are there', async ({ context, worker }) => {
+  await context.addInitScript(() => { if (globalThis.chrome?.storage) { const { local } = chrome.storage; const get = local.get.bind(local); local.get = async (...given) => { await new Promise((done) => { setTimeout(done, 400); }); return get(...given); }; } });
+  const popup = await openPopup(context, worker);
+  await expect(popup.getByRole('switch')).toBeHidden({ timeout: 100 });
+  await expect(popup.getByRole('switch')).toBeChecked();
+});
+
 test('a broken value in the storage cannot break anything', async ({ context, open, set, worker }) => {
   await set({ on: 'yes', cells: 7, when: null, spreadsheets: {} });
   expect(await mark(await open())).toBe('menus cells');

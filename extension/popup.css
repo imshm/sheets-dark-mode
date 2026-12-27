@@ -61,6 +61,7 @@ fieldset span { display: grid; place-items: center; height: 100%; min-height: 36
 fieldset input:hover + span { border-color: #6b7080; }
 fieldset input:checked + span { border-color: var(--moon); background: #34301f; color: #ffe9b8; }
 input:focus-visible + span, button:focus-visible, a:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+.is-loading { visibility: hidden; } /* for a few milliseconds, or all switches would look off */
 .is-off form, .is-off .sheet { opacity: 0.55; }
 
 footer { display: grid; gap: 7px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 12.5px; }
