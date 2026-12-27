@@ -21,8 +21,8 @@ const OUR_COLORS = [...new Set([...readFileSync(path.join(extension, 'page.css')
 
 /** Runs in the page: areas and lines that are still light, by their styles. */
 function findLeftovers(ourColors) {
-  /** A sample of a color that somebody can choose has its color in the element itself. */
-  const isSample = (element) => { for (let e = element, i = 0; e && i < 4; e = e.parentElement, i += 1) if (/background/.test(e.getAttribute('style') ?? '')) return true; return false; };
+  /** A sample of a color that somebody can choose has its color in the element itself. Samples of charts and themes keep their white paper. */
+  const isSample = (element) => { if (element.closest('.waffle-theme-thumbnail, .docs-charts-editor-charttype-option, .waffle-charteditor-recommendation-option')) return true; for (let e = element, i = 0; e && i < 4; e = e.parentElement, i += 1) if (/background/.test(e.getAttribute('style') ?? '')) return true; return false; };
   const isTurned = (element) => { for (let e = element; e; e = e.parentElement) if (getComputedStyle(e).filter !== 'none') return true; return false; };
   const numbers = (color) => { const all = color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return color.startsWith('color(') ? [all[0] * 255, all[1] * 255, all[2] * 255, all[3] ?? 1] : [all[0], all[1], all[2], all[3] ?? 1]; };
   const bright = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };

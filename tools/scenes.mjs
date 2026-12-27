@@ -83,7 +83,7 @@ EDITING.document = {
   ...menus('Edit', 'Insert', 'Format', 'Tools', 'Extensions'), 'insert table': entry('Insert', 'Table'), 'building blocks': entry('Insert', 'Building blocks'), 'smart chips': entry('Insert', 'Smart chips'), 'page elements': entry('Insert', 'Page elements'), 'paragraph styles': entry('Format', 'Paragraph styles'),
   'special characters': entry('Insert', 'Symbols', 'Special characters'), 'emoji': entry('Insert', 'Symbols', 'Emoji'), 'equation': entry('Insert', 'Equation'),
   'link': all(point(...LINK), over(LINK[0] + 4, LINK[1])), 'insert link': all(word, press('ControlOrMeta+k')), 'insert comment': all(word, press('ControlOrMeta+Alt+m')), 'a comment': all(word, press('ControlOrMeta+Alt+m'), type('Is this right?'), press('ControlOrMeta+Enter')),
-  'right click on a word': all(word, point(...WORD, 'right')), 'right click in the table': point(...IN_THE_TABLE, 'right'), 'table options': all(point(...IN_THE_TABLE), entry('Format', 'Table', 'Table properties')),
+  'right click on a word': all(word, point(...WORD, 'right')), 'right click in the table': point(...IN_THE_TABLE, 'right'), 'table options': all(point(...IN_THE_TABLE, 'right'), item('Table options'), (page) => wait(page, 1300)),
   'page setup': entry('File', 'Page setup'), 'columns': entry('Format', 'Columns', 'More options'), 'headers and footers': entry('Format', 'Headers and footers'), 'page numbers': entry('Format', 'Page numbers'), 'borders and shading': entry('Format', 'Paragraph styles', 'Borders and shading'), 'preferences': entry('Tools', 'Preferences'), 'line numbers': entry('Tools', 'Line numbers'),
   'find and replace': press('ControlOrMeta+Shift+h'), 'spelling': entry('Tools', 'Spelling and grammar', 'Spelling and grammar check'), 'dictionary': all(word, entry('Tools', 'Dictionary')), 'citations': entry('Tools', 'Citations'), 'linked objects': entry('Tools', 'Linked objects'), 'accessibility': entry('Tools', 'Accessibility'),
   'the @ menu': all(press('ControlOrMeta+End'), press('Enter'), type('@')), 'a suggestion': all(press('ControlOrMeta+Alt+Shift+x'), press('ControlOrMeta+End'), type(' Or later?')), 'a footnote': all(word, press('ControlOrMeta+Alt+f'), type('See the map.')), 'menu of a document tab': click('.chapter-item-label-and-buttons-container-selected [aria-label="Tab options"]'),
@@ -113,6 +113,7 @@ export const CLEAN_UP = {
     await wait(page, 1800);
   },
   document: async (page) => {
+    await press('ControlOrMeta+Alt+Shift+z')(page); // back from suggesting to editing, only then a tab can be deleted
     await click('.chapter-item-label-and-buttons-container-selected [aria-label="Tab options"]')(page);
     await page.locator('.goog-menuitem:visible', { hasText: /^Delete/ }).first().click();
     await wait(page, 800);
