@@ -120,6 +120,96 @@ test('when Sheets moves its own picture while scrolling, nothing is put under it
   expect(moved).toBe(ground('#ffffff'));
 });
 
+const PICTURE = `async (context) => {
+  const picture = new Image();
+  picture.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path d="M0 90h100" stroke="black" stroke-width="6"/></svg>');
+  await picture.decode();
+  return picture;
+}`;
+
+test('a text on a picture keeps its own color, beside the picture it gets the new one', async ({ open }) => {
+  const page = await open();
+  const [on, beside] = await paint(page, `async (context) => {
+    const picture = await (${PICTURE})(context);
+    context.drawImage(picture, 100, 40, 100, 100);
+    context.fillStyle = '#000000'; context.font = 'bold 30px Arial'; context.fillText('██████████', 20, 90);
+  }`, [[150, 80], [50, 80]]);
+  expect(on).toBe('#000000');
+  expect(beside).toBe(ink('#000000', '#ffffff'));
+});
+
+test('a picture in front of a text does not hide the text', async ({ open }) => {
+  const page = await open();
+  const [letter] = await paint(page, `async (context) => {
+    context.fillStyle = '#000000'; context.font = 'bold 30px Arial'; context.fillText('██████████', 20, 90);
+    const picture = await (${PICTURE})(context);
+    context.drawImage(picture, 100, 40, 100, 100);
+  }`, [[150, 80]]);
+  expect(letter).toBe(ink('#000000', '#ffffff'));
+});
+
+test('a faded picture, like a watermark, gets no white box', async ({ open }) => {
+  const page = await open();
+  const [beside, letter] = await paint(page, `async (context) => {
+    const picture = await (${PICTURE})(context);
+    context.filter = 'opacity(0.3)'; context.drawImage(picture, 100, 40, 100, 100); context.filter = 'none';
+    context.fillStyle = '#000000'; context.font = 'bold 30px Arial'; context.fillText('██████████', 20, 90);
+  }`, [[150, 45], [150, 80]]);
+  expect(beside).toBe(ground('#ffffff'));
+  expect(letter).toBe(ink('#000000', '#ffffff'));
+});
+
+test('a cell that is painted again covers the picture that was there', async ({ open }) => {
+  const page = await open();
+  const [letter] = await paint(page, `async (context) => {
+    const picture = await (${PICTURE})(context);
+    context.drawImage(picture, 100, 40, 100, 100);
+    context.fillStyle = '#ffffff'; context.fillRect(0, 0, 400, 200);
+    context.fillStyle = '#000000'; context.font = 'bold 30px Arial'; context.fillText('██████████', 20, 90);
+  }`, [[150, 80]]);
+  expect(letter).toBe(ink('#000000', '#ffffff'));
+});
+
+for (const [bar, text] of [['#1155cc', '#ffffff'], ['#a4c2f4', '#000000'], ['#ffd966', '#000000'], ['#274e13', '#ffffff'], ['#f4cccc', '#000000']]) {
+  test(`the number on a ${bar} part of a chart can be read, as a bar and as a slice`, async ({ open }) => {
+    const page = await open();
+    const [slice, onSlice, rectangle, onRectangle, title] = await paint(page, `(context) => {
+      context.clearRect(0, 0, 400, 200); context.fillStyle = '#ffffff'; context.fillRect(0, 0, 400, 200);
+      context.fillStyle = '#ea4335'; context.beginPath(); context.moveTo(100, 100); context.arc(100, 100, 80, 1, 5); context.fill();
+      context.fillStyle = '${bar}'; context.beginPath(); context.moveTo(100, 100); context.arc(100, 100, 80, -1, 1); context.lineTo(100, 100); context.fill();
+      context.fillRect(220, 20, 120, 60);
+      context.font = 'bold 20px Arial'; context.fillStyle = '${text}'; context.fillText('██', 130, 107); context.fillText('██', 260, 57);
+      context.fillStyle = '#000000'; context.fillText('██', 260, 150);
+    }`, [[172, 85], [140, 100], [230, 30], [270, 50], [270, 143]], '.waffle-objwrap-gvizchart');
+    const before = contrast(text, bar);
+    expect(contrast(onSlice, slice)).toBeGreaterThan(Math.min(before, 4.5) - 0.1);
+    expect(contrast(onRectangle, rectangle)).toBeGreaterThan(Math.min(before, 4.5) - 0.1);
+    expect(title).toBe(ink('#000000', '#ffffff'));
+  });
+}
+
+test('the lines between the column letters stay quiet when one column is selected', async ({ open }) => {
+  const page = await open();
+  const lines = (selected) => paint(page, `(context) => {
+    context.fillStyle = '#ffffff'; context.fillRect(0, 0, 400, 24);
+    if (${selected}) { context.fillStyle = '#0b57d0'; context.fillRect(100, 0, 50, 24); }
+    const path = new Path2D(); for (let x = 50.5; x < 400; x += 50) { path.moveTo(x, 0); path.lineTo(x, 24); }
+    context.strokeStyle = '#c4c7c5'; context.stroke(path);
+  }`, [[250, 12]]);
+  expect(await lines(true)).toEqual(await lines(false));
+});
+
+for (const [chip, sign] of [['#bfe1f6', '#0a53a8'], ['#d4edbc', '#11734b'], ['#ffcfc9', '#b10202']]) {
+  test(`the arrow ${sign} in a chip ${chip} can be seen`, async ({ open }) => {
+    const page = await open();
+    const [arrow, background] = await paint(page, `(context) => {
+      const box = new Path2D(); box.moveTo(20, 20); box.lineTo(140, 20); box.lineTo(140, 44); box.lineTo(20, 44); context.fillStyle = '${chip}'; context.fill(box);
+      const arrow = new Path2D(); arrow.moveTo(120, 28); arrow.lineTo(130, 28); arrow.lineTo(130, 36); arrow.lineTo(120, 36); context.fillStyle = '${sign}'; context.fill(arrow);
+    }`, [[125, 32], [60, 32]]);
+    expect(contrast(arrow, background)).toBeGreaterThan(3);
+  });
+}
+
 test('paper stays white: while printing, and in the preview of the print window', async ({ open }) => {
   const page = await open();
   const white = (context) => { context.fillStyle = '#ffffff'; context.fillRect(0, 0, 400, 200); };
@@ -129,4 +219,34 @@ test('paper stays white: while printing, and in the preview of the print window'
   expect(await paint(page, white, [[5, 5]])).toEqual(['#ffffff']);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   expect(await paint(page, white, [[5, 5]])).toEqual([ground('#ffffff')]);
+});
+
+test('Chrome\'s own print menu prints what is on the screen: the cells are painted white for it, and dark again afterwards', async ({ open }) => {
+  const page = await open();
+  const cell = () => page.evaluate(() => [...document.getElementById('grid').getContext('2d').getImageData(110, 5, 1, 1).data].slice(0, 3).join());
+  const dark = await cell();
+  expect(dark).not.toBe('255,255,255');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  expect(await cell()).toBe('255,255,255');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect.poll(cell).toBe(dark);
+});
+
+test('when Google prints, only the paper is white and the screen stays dark', async ({ open }) => {
+  const page = await open();
+  const painted = () => page.evaluate(() => window.painted);
+  const before = await painted();
+  expect(await page.evaluate(() => {
+    let color;
+    addEventListener('beforeprint', () => { const canvas = document.createElement('canvas'); document.querySelector('.printing-canvas-container').append(canvas); const context = canvas.getContext('2d'); context.fillStyle = '#ffffff'; context.fillRect(0, 0, 9, 9); color = [...context.getImageData(1, 1, 1, 1).data].join(); });
+    window.googlePrints();
+    return color;
+  })).toBe('255,255,255,255');
+  expect(await painted()).toBe(before);
+});
+
+test('on paper the page has no dark background, also when backgrounds are printed', async ({ open }) => {
+  const page = await open();
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.evaluate(() => [document.documentElement, document.body, document.getElementById('docs-chrome'), document.querySelector('.old-window .title')].map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }))).toEqual([['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)'], ['rgb(255, 255, 255)', 'rgb(31, 31, 31)'], ['rgb(248, 250, 253)', 'rgb(31, 31, 31)'], ['rgba(0, 0, 0, 0)', 'rgb(51, 51, 51)']]);
 });

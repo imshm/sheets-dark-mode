@@ -15,6 +15,7 @@ export async function pretendToBeGoogle(context) {
     const address = new URL(route.request().url());
     if (address.protocol === 'chrome-extension:') return route.continue();
     if (address.host !== 'docs.google.com') { asked.push(address.href); return route.abort(); }
+    if (address.pathname.includes('/deleted-file/')) return route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><html><body><p>Sorry, this file does not exist.</p></body></html>' });
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: /\/(spreadsheets|document|presentation)\/d\/[^/]+\/(?:edit|comment)?$|\/already-open$/.test(address.pathname) ? sheet : plain });
   });
   return asked;

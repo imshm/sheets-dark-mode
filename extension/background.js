@@ -16,7 +16,9 @@ async function startInOpenTabs() {
     } catch { /* a tab that sleeps or shows an error page: it gets dark when it is loaded the next time */ }
   }));
 }
-chrome.runtime.onInstalled.addListener(startInOpenTabs);
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason !== 'chrome_update') startInOpenTabs(); // after an update of Chrome itself all files are loaded again anyway
+});
 
 chrome.commands.onCommand.addListener(async (name) => {
   if (name !== 'toggle') return;

@@ -65,6 +65,17 @@ test('colored text on white can be read', () => {
   }
 });
 
+test('colored text on colored cells stays readable when it was readable before', () => {
+  for (const color of PALETTE) {
+    for (const text of PALETTE) {
+      const before = contrast(text, color);
+      if (before < 4.5) continue;
+      const after = contrast(ink(text, color), ground(color));
+      assert.ok(after >= 3.5, `${text} on ${color}: ${before.toFixed(1)} became ${after.toFixed(1)}`);
+    }
+  }
+});
+
 test('hidden text stays hidden: people write white on white on purpose', () => {
   for (const color of ['#ffffff', '#f3f3f3', '#fff2cc', '#d9ead3', '#c9daf8', '#434343', '#990000', '#1155cc']) {
     const after = contrast(ink(color, color), ground(color));

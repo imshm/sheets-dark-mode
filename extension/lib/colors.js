@@ -114,6 +114,16 @@
   /** The color of a cell, a page or another area. */
   const ground = (color) => (typeof color === 'string' ? cellOf(color)?.css ?? color : color);
 
+  /** The brightness that contrast is counted with, and the contrast itself: 1 is no difference, 21 is black on white. */
+  const brightness = (color) => remember(`brightness ${color}`, () => {
+    const [r, g, b] = (parse(color) ?? [255, 255, 255]).map((value) => toLinear(value / 255));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  });
+  const contrast = (one, two) => {
+    const [first, second] = [brightness(one), brightness(two)];
+    return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+  };
+
   function onCell(kind, most) {
     return (color, under = '#ffffff') => {
       if (typeof color !== 'string') return color;
@@ -122,7 +132,12 @@
         if (!rgba || rgba[3] === 0) return color;
         const before = toOklch(rgba);
         const cell = cellOf(under) ?? cellOf('#ffffff');
-        return toCss(clamp(inkLightness(before, cell.before, cell.after, most)), before.c, before.h, rgba[3]);
+        let l = clamp(inkLightness(before, cell.before, cell.after, most));
+        // Dark red on yellow was easy to read, so it has to stay that way.
+        const enough = Math.min(contrast(color, under), 4.6);
+        let after = toCss(l, before.c, before.h, rgba[3]);
+        while (kind === 'text' && l < 0.96 && contrast(after, cell.css) < enough) after = toCss(l += 0.02, before.c, before.h, rgba[3]);
+        return after;
       });
     };
   }
@@ -144,7 +159,9 @@
   /** The color of a small sign on a cell, like a checkbox. */
   const sign = (color, under) => {
     const cell = typeof color === 'string' ? cellOf(color) : null;
-    return !cell || isStrong(cell.before) ? color : ink(color, under);
+    if (!cell) return color;
+    const canBeSeen = isStrong(cell.before) && cell.before.l - (cellOf(under) ?? cellOf('#ffffff')).after > 0.2;
+    return canBeSeen ? color : ink(color, under);
   };
 
   /** How different two colors look, from 0 to 1. */
@@ -153,13 +170,12 @@
     return first && second ? distance(first.before, second.before) : 0;
   });
 
-  /** For the tests: what a color looks like. `y` is the brightness that contrast is counted with. */
+  /** What a color looks like, with the hue in degrees. */
   const look = (color) => {
     const rgba = parse(color);
     const { l, c, h } = toOklch(rgba);
-    const [r, g, b] = rgba.map((value) => toLinear(value / 255));
-    return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: 0.2126 * r + 0.7152 * g + 0.0722 * b };
+    return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: brightness(color) };
   };
 
-  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, look, remembered: () => memory.size };
+  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, contrast, look, remembered: () => memory.size };
 })();

@@ -12,10 +12,14 @@
   const MARK = 'data-dark-mode-for-sheets'; // set by page.js, also used in page.css
   const page = document.documentElement;
   let on = false;
+  let isPainted = false; // has Google painted anything yet?
 
   // ---------------------------------------------------------------- which color lies where
 
-  /** Remembers the colors of cells and pages as they were before the change. That is how a text knows on which cell it stands. */
+  /**
+   * Remembers the colors of cells and pages as they were before the change. That is how a text knows on which cell it stands.
+   * Also remembers where a text or a picture lies. A box is [left, top, right, bottom] in pixels of the canvas.
+   */
   const SQUARE = 4; // pixels
   class Ground {
     constructor(canvas) {
@@ -24,27 +28,49 @@
       this.columns = Math.ceil(this.width / SQUARE);
       this.rows = Math.ceil(this.height / SQUARE);
       this.squares = new Uint16Array(this.columns * this.rows);
+      this.occupied = new Uint8Array(this.columns * this.rows);
       this.forget();
     }
 
     forget() {
       this.squares.fill(0);
+      this.occupied.fill(0);
+      this.pictures = [];
       this.names = ['#ffffff'];
       this.numbers = new Map([['#ffffff', 0]]);
     }
 
-    put(color, left, top, right, bottom) {
+    /** Calls `action` with the first and the last square of every row that belongs to the box. */
+    eachRow([left, top, right, bottom], action) {
+      const from = Math.max(0, Math.round(left / SQUARE));
+      const to = Math.min(this.columns, Math.round(right / SQUARE));
+      const end = Math.min(this.rows, Math.round(bottom / SQUARE));
+      if (to > from) for (let row = Math.max(0, Math.round(top / SQUARE)); row < end; row += 1) action(row * this.columns + from, row * this.columns + to);
+    }
+
+    put(color, box) {
       let number = this.numbers.get(color);
       if (number === undefined) {
         if (this.names.length > 60_000) this.forget();
         number = this.names.push(color) - 1;
         this.numbers.set(color, number);
       }
-      const from = Math.max(0, Math.round(left / SQUARE));
-      const to = Math.min(this.columns, Math.round(right / SQUARE));
-      const end = Math.min(this.rows, Math.round(bottom / SQUARE));
-      if (to <= from) return;
-      for (let row = Math.max(0, Math.round(top / SQUARE)); row < end; row += 1) this.squares.fill(number, row * this.columns + from, row * this.columns + to);
+      this.eachRow(box, (from, to) => {
+        this.squares.fill(number, from, to);
+        this.occupied.fill(0, from, to);
+      });
+      // What is painted over is gone.
+      if (this.pictures.length) this.pictures = this.pictures.filter(([left, top, right, bottom]) => left < box[0] - 1 || top < box[1] - 1 || right > box[2] + 1 || bottom > box[3] + 1);
+    }
+
+    occupy(box) {
+      this.eachRow(box, (from, to) => this.occupied.fill(1, from, to));
+    }
+
+    isOccupied(box) {
+      let found = false;
+      this.eachRow(box, (from, to) => { found ||= this.occupied.subarray(from, to).includes(1); });
+      return found;
     }
 
     /** A place outside of the canvas counts as the nearest one inside: a text can begin on a part of its cell that is scrolled away. */
@@ -66,12 +92,13 @@
     return ground;
   }
 
-  function putGround(context, color, x, y, width, height) {
+  function boxOnCanvas(context, x, y, width, height) {
     const at = context.getTransform();
     const xs = [x, x + width, x, x + width].map((one, i) => one * at.a + (i < 2 ? y : y + height) * at.c + at.e);
     const ys = [x, x + width, x, x + width].map((one, i) => one * at.b + (i < 2 ? y : y + height) * at.d + at.f);
-    groundOf(context).put(color, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   }
+  const putGround = (context, color, ...place) => groundOf(context).put(color, boxOnCanvas(context, ...place));
 
   /** The color of the cell at these places. When they lie on different cells, the one that the ink was made for: the most different one. */
   function groundAt(context, ink, ...places) {
@@ -83,6 +110,16 @@
       if (found === null || (color !== found && colors.apart(ink, color) > colors.apart(ink, found))) found = color;
     }
     return found ?? '#ffffff';
+  }
+
+  /** The color that most of these places have. */
+  function usualGroundAt(context, places) {
+    const count = new Map();
+    for (const place of places) {
+      const color = groundAt(context, '#000000', place);
+      count.set(color, (count.get(color) ?? 0) + 1);
+    }
+    return [...count].reduce((most, one) => (one[1] > most[1] ? one : most))[0];
   }
 
   // ---------------------------------------------------------------- which canvas it is
@@ -140,6 +177,42 @@
     roundRect(trace, x, y, width, height) { trace.parts += 1; trace.add(x, y, x + width, y + height); },
   };
   const traces = new WeakMap(); // of a Path2D, or of a context for its own path
+  const realPath = Object.fromEntries([...Object.keys(STEPS), 'closePath'].map((name) => [name, Path2D.prototype[name]]));
+
+  // ---------------------------------------------------------------- charts
+
+  /** The parts of a chart from back to front: bars, slices, the background. A number stands on one of them. */
+  const chartParts = new WeakMap(); // of a canvas
+  const finger = document.createElement('canvas').getContext('2d');
+
+  function chartPart(context, color, outline) {
+    const { canvas } = context;
+    if (!chartParts.has(canvas)) chartParts.set(canvas, []);
+    const parts = chartParts.get(canvas);
+    if (outline && parts.length < 600) parts.push({ color, outline, at: context.getTransform() });
+    return colors.mark(color); // here a strong color is a bar, not the background of a text
+  }
+
+  function rectangle(...place) {
+    const outline = new Path2D();
+    Reflect.apply(realPath.rect, outline, place);
+    return outline;
+  }
+
+  /** Google has chosen black or white numbers for its own colors. That stays right on a bar that keeps its color. */
+  function numberColor(context, color, x, y, isHalo) {
+    const at = context.getTransform();
+    const part = (chartParts.get(context.canvas) ?? []).findLast((one) => {
+      finger.setTransform(one.at);
+      return finger.isPointInPath(one.outline, x * at.a + y * at.c + at.e, x * at.b + y * at.d + at.f);
+    });
+    const turned = colors.ink(color);
+    if (!part) return turned;
+    const after = colors.mark(part.color);
+    if (after === part.color) return color;
+    // The light line around a number belongs to the bar, so it takes the color that is seen less.
+    return (colors.contrast(color, after) >= colors.contrast(turned, after)) !== isHalo ? color : turned;
+  }
 
   // ---------------------------------------------------------------- the new colors
 
@@ -147,7 +220,7 @@
   const isTransparent = (color) => color.startsWith('rgba') && Number(color.slice(color.lastIndexOf(',') + 1, -1)) <= 0.5;
 
   function areaColor(context, color, x, y, width, height) {
-    if (kindOf(context.canvas) === 'chart') return colors.mark(color); // here a strong color is a bar, not the background of a text
+    if (kindOf(context.canvas) === 'chart') return chartPart(context, color, rectangle(x, y, width, height));
     if (Math.abs(width) <= LINE || Math.abs(height) <= LINE) return colors.line(color, groundAt(context, color, [x + width / 2, y + height / 2]));
     if (!isTransparent(color)) putGround(context, color, x, y, width, height);
     return colors.ground(color);
@@ -155,7 +228,8 @@
 
   function shapeColor(context, color, path) {
     const trace = traces.get(path instanceof Path2D ? path : context);
-    if (!trace || trace.right === -Infinity || kindOf(context.canvas) === 'chart') return colors.mark(color);
+    if (kindOf(context.canvas) === 'chart') return chartPart(context, color, path instanceof Path2D ? path : trace?.copy);
+    if (!trace || trace.right === -Infinity) return colors.mark(color);
     // A chip or another box with a text on it, or a small sign like a checkbox
     if (trace.width >= 20 && trace.height >= 12) return areaColor(context, color, trace.left, trace.top, trace.width, trace.height);
     return colors.sign(color, groundAt(context, color, trace.middle));
@@ -164,15 +238,26 @@
   function lineColor(context, color, path) {
     const trace = traces.get(path instanceof Path2D ? path : context);
     if (!trace || !trace.places.length || isTransparent(color) || kindOf(context.canvas) === 'chart') return colors.line(color);
-    const under = groundAt(context, color, ...trace.places.flatMap(([x, y]) => [[x, y - 3], [x, y + 3], [x - 3, y], [x + 3, y]]));
+    const { pictures } = groundOf(context);
+    if (pictures.length) {
+      const [x, y] = boxOnCanvas(context, ...trace.places[0], 0, 0);
+      if (pictures.some(([left, top, right, bottom]) => x > left && x < right && y > top && y < bottom)) return color; // a line on a picture
+    }
+    const around = trace.places.flatMap(([x, y]) => [[x, y - 3], [x, y + 3], [x - 3, y], [x + 3, y]]);
+    // Many lines in one path go through many cells, one of them must not decide for all.
+    const under = trace.parts > 1 ? usualGroundAt(context, around) : groundAt(context, color, ...around);
     // One flat line alone belongs to a text: it is under a link, or it crosses something out. It gets the color of the text.
     return trace.parts === 1 && trace.height < 1 ? colors.ink(color, under) : colors.line(color, under);
   }
 
-  function textColor(context, color, width, x, y) {
+  /** Where a text lies: its left side, its width, and a line that goes through its letters. */
+  function placeOf(context, width, x, y) {
     const { textAlign, textBaseline } = context;
     const left = textAlign === 'center' ? x - width / 2 : textAlign === 'right' || textAlign === (context.direction === 'rtl' ? 'start' : 'end') ? x - width : x;
-    const middle = y - (textBaseline === 'middle' ? 0 : textBaseline === 'top' || textBaseline === 'hanging' ? -3 : 3);
+    return [left, y - (textBaseline === 'middle' ? 0 : textBaseline === 'top' || textBaseline === 'hanging' ? -3 : 3)];
+  }
+
+  function textColor(context, color, width, left, middle) {
     const inside = Math.min(2, width / 2);
     // Google sometimes begins a long text in the cell next to it and cuts that part off. So the beginning alone does not say enough.
     return colors.ink(color, groundAt(context, color, [left + inside, middle], [left + width / 2, middle], [left + width - inside, middle]));
@@ -191,6 +276,7 @@
 
   /** The real function paints, only with another color. After that the page finds its own color again. */
   const recolor = (property, newColor) => (real) => function (...given) {
+    isPainted = true;
     if (!on || !isChanged(this.canvas)) return Reflect.apply(real, this, given);
     const before = this[property];
     const after = typeof before === 'string' ? newColor(this, before, ...given) : before;
@@ -206,8 +292,60 @@
   const context2d = CanvasRenderingContext2D.prototype;
   const fillPlainly = context2d.fillRect;
   replace(context2d, 'fillRect', recolor('fillStyle', areaColor));
-  replace(context2d, 'fillText', recolor('fillStyle', (context, color, text, x, y) => textColor(context, color, context.measureText(text).width, x, y)));
-  replace(context2d, 'strokeText', recolor('strokeStyle', (context, color, text, x, y) => textColor(context, color, context.measureText(text).width, x, y)));
+
+  /** Writes twice: beside the pictures in the new color, and on the pictures in the color that was made for them. */
+  function writeOnPictures(context, write, property, after, before, pictures) {
+    const at = context.getTransform();
+    const all = [0, 0, context.canvas.width, context.canvas.height];
+    const boxes = pictures.map(([left, top, right, bottom]) => [left, top, right - left, bottom - top]);
+    context.save();
+    context.resetTransform();
+    for (const box of boxes) {
+      const beside = rectangle(...all);
+      Reflect.apply(realPath.rect, beside, box);
+      context.clip(beside, 'evenodd');
+    }
+    context.setTransform(at);
+    context[property] = after;
+    write();
+    context.restore();
+    context.save();
+    context.resetTransform();
+    const on = new Path2D();
+    for (const box of boxes) Reflect.apply(realPath.rect, on, box);
+    context.clip(on);
+    context.setTransform(at);
+    context[property] = before;
+    write();
+    context.restore();
+  }
+
+  const writer = (property) => (real) => function (...given) {
+    const before = this[property];
+    if (!on || typeof before !== 'string' || given.length < 3 || !isChanged(this.canvas)) return Reflect.apply(real, this, given);
+    const [text, x, y] = given;
+    const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = this.measureText(text);
+    const [left, middle] = placeOf(this, width, x, y);
+    const write = () => Reflect.apply(real, this, given);
+    try {
+      if (kindOf(this.canvas) === 'chart') {
+        this[property] = numberColor(this, before, left + width / 2, middle, property === 'strokeStyle');
+        return write();
+      }
+      const after = textColor(this, before, width, left, middle);
+      const ground = groundOf(this);
+      const box = boxOnCanvas(this, left, y - up, width, up + down);
+      ground.occupy(box);
+      const under = ground.pictures.filter((one) => one[0] < box[2] && one[2] > box[0] && one[1] < box[3] && one[3] > box[1]);
+      if (under.length) return writeOnPictures(this, write, property, after, before, under);
+      this[property] = after;
+      return write();
+    } finally {
+      this[property] = before;
+    }
+  };
+  replace(context2d, 'fillText', writer('fillStyle'));
+  replace(context2d, 'strokeText', writer('strokeStyle'));
   replace(context2d, 'fill', recolor('fillStyle', shapeColor));
   replace(context2d, 'stroke', recolor('strokeStyle', lineColor));
   replace(context2d, 'strokeRect', recolor('strokeStyle', (context, color) => colors.line(color)));
@@ -220,16 +358,23 @@
   });
 
   // Drawings and pictures without a background are made for white paper, black lines would disappear. So they get the paper under them.
+  // Not when a text or another picture is there already, that would be hidden. And not when Google fades a picture, like a watermark.
   const SMALLEST_PICTURE = 32; // smaller ones are signs, a white box would look odd
   replace(context2d, 'drawImage', (real) => function drawImage(picture, ...place) {
     const isPicture = picture instanceof HTMLImageElement || picture instanceof ImageBitmap;
-    if (on && isPicture && this.globalAlpha === 1 && kindOf(this.canvas) === 'cells') {
+    if (on && isPicture && this.globalAlpha === 1 && this.filter === 'none' && kindOf(this.canvas) === 'cells') {
       const [x, y, width = picture.width, height = picture.height] = place.length === 8 ? place.slice(4) : place;
       if (width >= SMALLEST_PICTURE && height >= SMALLEST_PICTURE) {
-        const before = this.fillStyle;
-        this.fillStyle = groundAt(this, '#000000', [x + width / 2, y + height / 2]);
-        Reflect.apply(fillPlainly, this, [x, y, width, height]);
-        this.fillStyle = before;
+        const ground = groundOf(this);
+        const box = boxOnCanvas(this, x, y, width, height);
+        if (!ground.isOccupied(box)) {
+          const before = this.fillStyle;
+          this.fillStyle = groundAt(this, '#000000', [x + width / 2, y + height / 2]);
+          Reflect.apply(fillPlainly, this, [x, y, width, height]);
+          this.fillStyle = before;
+          ground.pictures.push(box);
+        }
+        ground.occupy(box);
       }
     }
     return Reflect.apply(real, this, [picture, ...place]);
@@ -242,6 +387,8 @@
           let trace = traces.get(this);
           if (!trace) traces.set(this, trace = new Trace());
           step(trace, ...given);
+          // The own path of a context cannot be asked later, so a chart gets a copy of it.
+          if (prototype === context2d && kindOf(this.canvas) === 'chart') Reflect.apply(realPath[name], trace.copy ??= new Path2D(), given);
         }
         return Reflect.apply(real, this, given);
       });
@@ -259,6 +406,7 @@
   function chartIsPainted(canvas) {
     if (on) darkCharts.add(canvas); else darkCharts.delete(canvas);
     canvas.style.filter = '';
+    chartParts.delete(canvas);
   }
   function turnCharts() {
     const turned = on ? 'invert(0.88) hue-rotate(180deg)' : 'invert(1) hue-rotate(180deg) brightness(1.14)';
@@ -276,9 +424,9 @@
       for (const { selectorText, style } of rules) {
         if (!selectorText?.startsWith('.ritz .waffle .s')) continue;
         const cell = style.backgroundColor || 'rgb(255, 255, 255)';
-        const text = style.color || 'rgb(0, 0, 0)';
+        const letters = style.color || 'rgb(0, 0, 0)';
         const borders = ['top', 'right', 'bottom', 'left'].map((side) => [`border-${side}-color`, style.getPropertyValue(`border-${side}-color`)]).filter(([, color]) => color);
-        dark += `html[${MARK}~="cells"] ${selectorText} { background-color: ${colors.ground(cell)}; color: ${colors.ink(text, cell)}; ${borders.map(([side, color]) => `${side}: ${colors.line(color)};`).join(' ')} }\n`;
+        dark += `html[${MARK}~="cells"] ${selectorText} { background-color: ${colors.ground(cell)}; color: ${colors.ink(letters, cell)}; ${borders.map(([side, color]) => `${side}: ${colors.line(color)};`).join(' ')} }\n`;
       }
       if (!dark) continue;
       const own = document.createElement('style');
@@ -296,11 +444,15 @@
   /** Google paints everything again when the page gets another size. So it seems to be one pixel lower for a moment, nothing moves on the screen. */
   const realHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight').get;
   let backToNormal = 0;
+  let lower = 0;
   function paintAgain() {
+    if (!isPainted && document.readyState === 'loading') return; // nothing is there yet
     clearTimeout(backToNormal);
-    Object.defineProperty(page, 'clientHeight', { configurable: true, get: () => realHeight.call(page) - 1 });
+    lower = lower === 1 ? 2 : 1; // another height than the last time, or Google would not notice a second signal
+    Object.defineProperty(page, 'clientHeight', { configurable: true, get: () => realHeight.call(page) - lower });
     window.dispatchEvent(new Event('resize'));
     backToNormal = setTimeout(() => {
+      lower = 0;
       delete page.clientHeight;
       window.dispatchEvent(new Event('resize'));
     }, 300);
@@ -316,7 +468,23 @@
   new MutationObserver(follow).observe(page, { attributes: true, attributeFilter: [MARK] });
   follow();
 
-  // Paper stays white. Google paints the pages for the printer after this signal.
-  window.addEventListener('beforeprint', () => { on = false; }, true);
-  window.addEventListener('afterprint', () => { on = isMarked(); }, true);
+  // Paper stays white. Google paints extra pages for the printer after this signal, then the screen can stay as it is.
+  // Chrome's own menu prints what is on the screen. Then the cells are painted in their real colors for that moment.
+  let googlePrints = false;
+  replace(window, 'print', (real) => function print(...given) {
+    googlePrints = true;
+    try {
+      return Reflect.apply(real, this ?? window, given);
+    } finally {
+      googlePrints = false;
+    }
+  });
+  window.addEventListener('beforeprint', () => {
+    on = false;
+    if (!googlePrints) paintAgain();
+  }, true);
+  window.addEventListener('afterprint', () => {
+    on = isMarked();
+    if (!googlePrints) paintAgain();
+  }, true);
 })();

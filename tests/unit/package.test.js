@@ -49,7 +49,7 @@ test('no text becomes HTML or code', () => {
 test('the painting script does not keep or read what is written', () => {
   const paint = read('paint.js');
   // fillText and strokeText get what is written as their first argument. Chrome is asked how wide it is, nothing else happens with it.
-  for (const [name, style] of [['fillText', 'fillStyle'], ['strokeText', 'strokeStyle']]) assert.ok(paint.includes(`replace(context2d, '${name}', recolor('${style}', (context, color, text, x, y) => textColor(context, color, context.measureText(text).width, x, y)));`), name);
+  assert.deepEqual(paint.match(/.*\btext\b(?=[,)]).*/g).map((line) => line.trim()), ['const [text, x, y] = given;', 'const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = this.measureText(text);']);
   assert.doesNotMatch(paint, /getImageData|toDataURL|toBlob|localStorage|postMessage|chrome\./);
 });
 

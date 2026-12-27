@@ -9,8 +9,10 @@
 
   const page = document.documentElement;
   const IN_THE_DARK = `:where(html[${MARK}])`; // :where adds no weight, so no rule gets stronger than before
-  // The box for editing a cell (Sheets saves its colors), color palettes, the slide show, paper, and what Google already made dark
-  const LEAVE_ALONE = /cell-input|rich-text-editor|palette|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|dark|^html|^:root|::selection/i;
+  // Sheets reads the colors in the box for editing a cell and saves them, so nothing in it may change.
+  const NOT_IN_A_CELL = ':where(:not(.cell-input, .cell-input *))';
+  // Color palettes, the slide show, paper, the first simple table (paint.js does that), and what Google already made dark
+  const LEAVE_ALONE = /cell-input|rich-text|palette|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|\.ritz|dark|^html|^:root|::selection/i;
   const OTHER_MEDIA = /print|prefers-color-scheme|forced-colors|high-contrast/;
   const LINES = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color'];
 
@@ -44,6 +46,13 @@
     return all.map((one) => one.trim());
   }
 
+  /** `a::before` becomes `html… a:not(…)::before`. */
+  function onlyInTheDark(selector) {
+    const part = /::|:(?:before|after|first-line|first-letter)\b/.exec(selector.replace(/\([^()]*\)/g, (inside) => '_'.repeat(inside.length)));
+    const end = part ? part.index : selector.length;
+    return `${IN_THE_DARK} ${selector.slice(0, end) || '*'}${NOT_IN_A_CELL}${selector.slice(end)}`;
+  }
+
   function darkCopyOf({ selectorText, style }) {
     const changes = [];
     const change = (property, newColor) => {
@@ -60,17 +69,19 @@
     for (const property of LINES) change(property, darkLine);
     if (!changes.length) return null;
     const selectors = selectorsOf(selectorText).filter((one) => !LEAVE_ALONE.test(one));
-    return selectors.length ? `${selectors.map((one) => `${IN_THE_DARK} ${one}`).join(', ')} { ${changes.join('; ')} }` : null;
+    return selectors.length ? `@media screen { ${selectors.map(onlyInTheDark).join(', ')} { ${changes.join('; ')} } }` : null; // paper stays white
   }
 
   /** From the end to the beginning, so the places of the rules that are still to come do not move. */
   function darken(holder) {
     for (let i = holder.cssRules.length - 1; i >= 0; i -= 1) {
       const rule = holder.cssRules[i];
-      if (rule instanceof CSSStyleRule) {
-        const copy = darkCopyOf(rule);
-        if (copy) holder.insertRule(copy, i + 1);
-      } else if (rule instanceof CSSMediaRule && !OTHER_MEDIA.test(rule.conditionText)) darken(rule);
+      try {
+        if (rule instanceof CSSStyleRule) {
+          const copy = darkCopyOf(rule);
+          if (copy) holder.insertRule(copy, i + 1);
+        } else if (rule instanceof CSSMediaRule && !OTHER_MEDIA.test(rule.conditionText)) darken(rule);
+      } catch { /* a way to write colors or selectors that is new to us: this one rule stays light */ }
     }
   }
 
@@ -80,9 +91,13 @@
     for (const sheet of document.styleSheets) {
       if (known.has(sheet) || sheet.ownerNode?.parentElement === page) continue; // the last ones are our own
       known.add(sheet);
+      let isReadable = true;
       try {
-        darken(sheet);
-      } catch { /* a style file from another address, Chrome does not let us read it */ }
+        isReadable = sheet.cssRules.length > 0;
+      } catch {
+        isReadable = false; // a style file from another address, Chrome does not let us read it
+      }
+      if (isReadable) darken(sheet);
     }
   }
 

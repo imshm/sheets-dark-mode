@@ -82,6 +82,37 @@ test('the box for editing a cell keeps its real colors, so no wrong color can ge
   await expect.poll(editor).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: false });
 });
 
+test('inside of the box for editing a cell, every style is exactly the one of Google', async ({ open, set }) => {
+  const page = await open();
+  const styles = () => page.evaluate(() => [...document.querySelectorAll('#waffle-rich-text-editor, #waffle-rich-text-editor *, #closed-editor, #closed-editor *')].flatMap((element) => [null, '::before'].map((part) => {
+    const style = getComputedStyle(element, part);
+    return Object.fromEntries([...style].filter((name) => !name.startsWith('--')).map((name) => [name, style.getPropertyValue(name)]));
+  })));
+  const dark = await styles();
+  await set({ on: false });
+  await expect.poll(() => mark(page)).toBe(null);
+  const original = await styles();
+  for (const [index, style] of dark.entries()) {
+    const different = Object.keys(style).filter((name) => style[name] !== original[index][name] && name !== 'filter');
+    expect(different.map((name) => `${name}: ${original[index][name]} became ${style[name]}`), `element ${index}`).toEqual([]);
+  }
+});
+
+test('an error page of Google stays light: its texts have no color of their own', async ({ context, worker }) => {
+  expect(worker).toBeTruthy();
+  const page = await context.newPage();
+  await page.goto('https://docs.google.com/document/d/deleted-file/edit');
+  await expect.poll(() => mark(page)).toBe(null);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+});
+
+test('with white cells the first simple table is white too', async ({ open, set }) => {
+  await set({ cells: false });
+  const page = await open();
+  await expect.poll(() => mark(page)).toBe('menus');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.waffle .s0')).backgroundColor)).toBe('rgb(255, 255, 255)');
+});
+
 for (const [name, address] of [['the list of files', 'https://docs.google.com/spreadsheets/u/0/'], ['a published sheet', 'https://docs.google.com/spreadsheets/d/e/2PACX-1v/pubhtml'], ['the slide show', 'https://docs.google.com/presentation/d/abc/present'], ['a preview', 'https://docs.google.com/document/d/abc/preview'], ['a form', 'https://docs.google.com/forms/d/abc/edit']]) {
   test(`${name} is left alone`, async ({ open }) => {
     const page = await open(address);

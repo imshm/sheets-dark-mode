@@ -26,6 +26,11 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   .title.stronger { color: rgb(204, 0, 0); }
   .title { color: #111; }
   .cell-input.fixed { color: #000; background-color: #fff; }
+  body { color: var(--gm3-sys-color-on-surface, #1f1f1f); }
+  a:link { color: #15c; }
+  .waffle-rich-text-link, a.waffle-rich-text-link { color: rgb(17, 85, 204); }
+  .smart { color: var(--gm3-sys-color-primary, #0b57d0); background: var(--gm3-sys-color-secondary-container, #c2e7ff); border: 1px solid #dadada; }
+  .smart::before { content: "x"; color: #444; }
   .colorswatch { background-color: #fff2cc; }
   @media print { .old-window { background: #fefefe; } }
 </style></head>
@@ -37,7 +42,9 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   <canvas id="grid" width="400" height="120"></canvas>
   <div class="waffle-objwrap-gvizchart"><canvas id="chart" width="100" height="60"></canvas></div>
   <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p></div><p class="title stronger">Late</p><i class="colorswatch">x</i>
-  <div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text</div>
+  <div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text <a href="https://example.com" class="waffle-rich-text-link">link</a> <a href="https://example.com" id="plain-link">link</a> <b>bold</b> <span class="smart">chip</span></div>
+  <div class="cell-input" id="closed-editor">closed <span class="smart">chip</span></div>
+  <p><a href="https://example.com" id="link-in-a-window">link</a></p>
   <script>
     const cells = ${JSON.stringify(CELLS)};
     const context = document.getElementById('grid').getContext('2d');
@@ -62,6 +69,7 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
     }
     paint();
     paintChart();
+    window.googlePrints = () => { document.body.insertAdjacentHTML('beforeend', '<div class="printing-canvas-container"></div>'); window.print(); };
     // Google paints again only when the size is really different.
     let height = document.documentElement.clientHeight;
     addEventListener('resize', () => { const now = document.documentElement.clientHeight; if (now !== height) { height = now; paint(); } });
