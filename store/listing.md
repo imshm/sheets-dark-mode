@@ -19,13 +19,13 @@ WHAT GETS DARK
 • Slides keep their own colors, only the menus around them get dark
 
 YOUR COLORS STAY
-A red cell is still red and a yellow one is still yellow, only deeper. Text can be read on every color. Pictures are not changed.
+A red cell is still red and a yellow one is still yellow, only deeper. Text stays easy to read. Pictures are not changed.
 
 YOUR FILES STAY THE SAME
 Only what you see on your screen changes. Your files, printed pages and what other people see stay as they are.
 
 YOU CHOOSE
-• On and off with one click, or with a shortcut
+• On and off with one switch, or with a shortcut
 • Dark cells and pages, or white ones with dark menus
 • Always, or only while your computer is dark
 • For Sheets, Docs and Slides one by one
@@ -69,19 +69,19 @@ Shows Google Sheets, Google Docs and Google Slides in dark colors: the menus, an
 **storage justification**
 
 ```text
-Saves the settings of the user with chrome.storage.local: on or off, dark or white cells, always or only while the computer is dark, and in which of the three programs. Nothing else is saved, nothing is synced and nothing is sent.
+Saves the settings of the user with chrome.storage.local: on or off, dark or white cells, always or only while the computer is dark, and in which of the three programs. A second copy of these settings lies in the storage of docs.google.com in the same browser, so that a file starts dark without a white flash. Nothing else is saved, nothing is synced and nothing is sent.
 ```
 
 **scripting justification**
 
 ```text
-Used once after installing or updating: files in Google Sheets, Docs and Slides that are already open get the same style sheet and scripts of the package that new files get through the manifest. Without it, open files would stay light until they are loaded again, and people would think the extension does not work. No code is loaded from outside.
+Used once after installing or updating the extension: files in Google Sheets, Docs and Slides that are already open get the same style sheet and scripts of the package that new files get through the manifest. Without it, open files would stay light until they are loaded again, and people would think the extension does not work. No code is loaded from outside.
 ```
 
 **Host permission justification**
 
 ```text
-The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color and the position, and it does not read, store or send what is written in the files.
+The extension changes the colors of Google Sheets, Docs and Slides, so its style sheet and scripts have to run on these pages: docs.google.com/spreadsheets, /document and /presentation, the same three below docs.google.com/a/ (older addresses of companies), and nowhere else. The cells and pages are painted on a canvas. A style sheet cannot change that, so a script changes the color of the paint commands. It uses only the color, the position and the width of what is painted, and it does not store or send anything that is written in the files.
 ```
 
 **Are you using remote code?** No, I am not using remote code.

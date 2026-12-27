@@ -17,13 +17,13 @@ Sheets, Docs और Slides डार्क मोड में, सेल और
 • स्लाइड के अपने रंग वैसे ही रहते हैं, सिर्फ़ उनके आस-पास के मेन्यू डार्क होते हैं
 
 आपके रंग बने रहते हैं
-लाल सेल लाल ही रहता है और पीला सेल पीला ही, बस रंग गहरा हो जाता है। हर रंग पर टेक्स्ट पढ़ा जा सकता है। तस्वीरें नहीं बदलतीं।
+लाल सेल लाल ही रहता है और पीला सेल पीला ही, बस रंग गहरा हो जाता है। टेक्स्ट आसानी से पढ़ा जा सकता है। तस्वीरें नहीं बदलतीं।
 
 आपकी फ़ाइलें वैसी ही रहती हैं
 सिर्फ़ वही बदलता है जो आपको अपनी स्क्रीन पर दिखता है। आपकी फ़ाइलें, प्रिंट किए गए पेज और दूसरे लोगों को जो दिखता है, सब पहले जैसा ही रहता है।
 
 आप चुनें
-• एक क्लिक या शॉर्टकट से चालू और बंद
+• एक बटन या शॉर्टकट से चालू और बंद
 • डार्क सेल और पेज, या सफ़ेद सेल और पेज के साथ डार्क मेन्यू
 • हमेशा, या सिर्फ़ तब जब आपका कंप्यूटर डार्क हो
 • Sheets, Docs और Slides के लिए अलग-अलग
@@ -51,13 +51,13 @@ QUÉ SE OSCURECE
 • Las diapositivas de Slides conservan sus colores, solo se oscurecen los menús de alrededor
 
 TUS COLORES SE MANTIENEN
-Una celda roja sigue siendo roja y una amarilla sigue siendo amarilla, solo que en un tono más oscuro. El texto se puede leer sobre cualquier color. Las imágenes no cambian.
+Una celda roja sigue siendo roja y una amarilla sigue siendo amarilla, solo que en un tono más oscuro. El texto se sigue leyendo bien. Las imágenes no cambian.
 
 TUS ARCHIVOS SIGUEN IGUAL
 Solo cambia lo que ves en tu pantalla. Tus archivos, las páginas impresas y lo que ven otras personas se quedan como están.
 
 TÚ ELIGES
-• Activar o desactivar con un clic o con un atajo de teclado
+• Activar o desactivar con un interruptor o con un atajo de teclado
 • Celdas y páginas oscuras, o blancas con menús oscuros
 • Siempre, o solo cuando tu equipo está en modo oscuro
 • En Sheets, Docs y Slides por separado
@@ -85,13 +85,13 @@ O QUE FICA ESCURO
 • No Slides, os slides mantêm as próprias cores e só os menus em volta ficam escuros
 
 SUAS CORES CONTINUAM LÁ
-Uma célula vermelha continua vermelha e uma amarela continua amarela, só que em um tom mais escuro. Dá para ler o texto sobre qualquer cor. As imagens não mudam.
+Uma célula vermelha continua vermelha e uma amarela continua amarela, só que em um tom mais escuro. O texto continua fácil de ler. As imagens não mudam.
 
 SEUS ARQUIVOS CONTINUAM IGUAIS
 Só muda o que você vê na sua tela. Seus arquivos, as páginas impressas e o que as outras pessoas veem continuam como estão.
 
 VOCÊ ESCOLHE
-• Ativar ou desativar com um clique ou com um atalho
+• Ativar ou desativar com um botão ou com um atalho
 • Células e páginas escuras, ou brancas com menus escuros
 • Sempre, ou só enquanto o computador estiver no modo escuro
 • No Planilhas, no Docs e no Slides, separadamente
@@ -119,13 +119,13 @@ WAS DUNKEL WIRD
 • Folien in Slides behalten ihre eigenen Farben, nur die Menüs drumherum werden dunkel
 
 DEINE FARBEN BLEIBEN
-Eine rote Zelle bleibt rot und eine gelbe bleibt gelb, nur dunkler. Text ist auf jeder Farbe lesbar. Bilder werden nicht verändert.
+Eine rote Zelle bleibt rot und eine gelbe bleibt gelb, nur dunkler. Text bleibt gut lesbar. Bilder werden nicht verändert.
 
 DEINE DATEIEN BLEIBEN UNVERÄNDERT
 Es ändert sich nur, was du auf deinem Bildschirm siehst. Deine Dateien, deine Ausdrucke und das, was andere sehen, bleiben, wie sie sind.
 
 DU ENTSCHEIDEST
-• Ein- und ausschalten mit einem Klick oder einer Tastenkombination
+• Ein- und ausschalten mit einem Schalter oder einer Tastenkombination
 • Dunkle Zellen und Seiten oder weiße mit dunklen Menüs
 • Immer oder nur, wenn dein Computer dunkel eingestellt ist
 • Für Sheets, Docs und Slides einzeln
@@ -153,13 +153,13 @@ CE QUI DEVIENT SOMBRE
 • Les diapositives de Slides gardent leurs couleurs, seuls les menus autour deviennent sombres
 
 VOS COULEURS RESTENT
-Une cellule rouge reste rouge, une cellule jaune reste jaune, en plus foncé. Le texte est lisible sur toutes les couleurs. Les images ne changent pas.
+Une cellule rouge reste rouge, une cellule jaune reste jaune, en plus foncé. Le texte reste facile à lire. Les images ne changent pas.
 
 VOS FICHIERS NE CHANGENT PAS
 Seul ce que vous voyez à l’écran change. Vos fichiers, les pages imprimées et ce que voient les autres restent tels quels.
 
 VOUS CHOISISSEZ
-• Activer ou désactiver en un clic, ou avec un raccourci
+• Activer ou désactiver avec un bouton, ou avec un raccourci
 • Des cellules et des pages sombres, ou blanches avec des menus sombres
 • Toujours, ou seulement quand votre ordinateur est en mode sombre
 • Séparément pour Sheets, Docs et Slides

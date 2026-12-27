@@ -10,11 +10,11 @@ It shows Google Sheets, Google Docs and Google Slides in dark colors. For that i
 
 ## What it sees
 
-To paint a cell or a page in another color, the extension gets each paint command of the page just before it is carried out: a color, a place, and for text also the letters. It uses the color and the place. The letters are passed on to Chrome and are not looked at, stored or sent.
+To paint a cell or a page in another color, the extension gets each paint command of the page just before it is carried out: a color, a place, and for text also the letters. It uses the color and the place. Chrome is also asked how wide a text is, to find the cell it stands on. The letters themselves are passed on to Chrome and are not looked at, stored or sent.
 
 ## What it saves
 
-Your choices in the popup: on or off, cells dark or white, when, and in which of the three programs. They are saved in your browser (`chrome.storage.local`). A second copy lies in the storage of docs.google.com in your browser, so that a file starts dark without a white flash. Both copies stay on your device. Removing the extension removes the first one, deleting the site data of docs.google.com removes the second one.
+Your choices in the popup: on or off, cells dark or white, when, and in which of the three programs. They are saved in your browser (`chrome.storage.local`). A second copy lies in the storage of docs.google.com in your browser, so that a file starts dark without a white flash. The pages of docs.google.com can read this second copy. Both copies stay on your device. Removing the extension removes the first one, deleting the site data of docs.google.com removes the second one.
 
 ## What it does not do
 
