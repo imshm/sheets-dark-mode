@@ -1,47 +1,32 @@
-// Looks for places that are still light or hard to read in dark mode, on Google's public example files, also with menus and dialogs open.
-//   pnpm audit:look            everything
-//   pnpm audit:look links      only this file, the names are in google.mjs
-// Run it after every change in page.css, and when somebody reports that Google changed something.
-import { mkdirSync } from 'node:fs';
+// Looks for places that are still light, hard to read or gone in dark mode, with menus, windows and panels open.
+//   pnpm audit:look                      Google's public example files
+//   pnpm audit:look links                only this file, the names are in google.mjs
+//   SHEET=<address> pnpm audit:look      our own test sheet, where everything may be changed. DOC=<address> for our own document.
+//                                        Add the name of a scene to see only that one
+// Run it after every change in page.css, menus.js and paint.js, and when somebody reports that Google changed something. Then look at the pictures too.
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { FILES } from './google.mjs';
+import { CLEAN_UP, EDITING, PREPARE, READING } from './scenes.mjs';
 
 const extension = path.join(import.meta.dirname, '../extension');
 const out = path.join(os.tmpdir(), 'sheets-dark-mode-audit');
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-const press = (page, name) => page.locator('#docs-menubar .menu-button', { hasText: new RegExp(`^${name}$`) }).click({ force: true, timeout: 3000 });
-const menu = (name) => (page) => press(page, name);
-/** An entry of a menu that opens a window or a panel. */
-const entry = (name, text, then = async () => {}) => async (page) => {
-  await press(page, name);
-  await page.waitForTimeout(400);
-  await page.locator('.goog-menuitem:visible', { hasText: text }).first().click({ force: true, timeout: 3000 });
-  await page.waitForTimeout(2200);
-  await then(page);
-};
-const openFilter = async (page) => {
-  await page.getByText('Dismiss').first().click({ timeout: 1200 }).catch(() => {});
-  const [left, top] = await page.evaluate(() => { const box = [...document.querySelectorAll('canvas')].find((one) => one.width > 600).getBoundingClientRect(); return [box.left, box.top]; });
-  await page.mouse.click(left + 46 + 121 * 5 - 14, top + 50); // the sign in the cell "Major"
-};
-const keys = (combination) => async (page) => { await page.keyboard.press(combination); };
-const point = (x, y, button) => async (page) => { await page.mouse.click(x, y, { button }); };
-const SCENES = {
-  spreadsheets: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Data', 'Tools', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'column stats': entry('Data', 'Column stats'), 'protected ranges': entry('Data', 'Protect sheets'), 'named ranges': entry('Data', 'Named ranges'), 'filter': entry('Data', 'Create filter view', openFilter), 'print': async (page) => { await page.click('#t-print', { timeout: 3000 }); await page.waitForTimeout(3500); }, 'accessibility': entry('Tools', 'Accessibility'), 'replace': entry('Edit', 'Find and replace'), 'right click on a cell': point(420, 420, 'right'), 'zoom list': menu('t-zoom'), 'list of sheets': async (page) => { await page.click('.docs-sheet-all', { force: true, timeout: 3000 }); }, 'find': keys('ControlOrMeta+f'), 'shortcuts': keys('ControlOrMeta+/') },
-  document: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Tools', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'preferences': entry('Tools', 'Preferences'), 'details': entry('File', 'Details'), 'right click on the page': point(640, 300, 'right'), 'find': keys('ControlOrMeta+f'), 'word count': keys('ControlOrMeta+Shift+c'), 'shortcuts': keys('ControlOrMeta+/') },
-  presentation: { 'nothing open': null, ...Object.fromEntries(['File', 'Edit', 'View', 'Help'].map((one) => [`menu ${one}`, menu(one)])), 'right click on the slide': point(700, 420, 'right'), 'right click in the list': point(120, 200, 'right'), 'grid view': async (page) => { await page.click('#filmstrip-controls [aria-label*="Grid"], #grid-view-toggle', { force: true, timeout: 3000 }); }, 'shortcuts': keys('ControlOrMeta+/') },
-};
+/** The colors that we have chosen ourselves. A light button in one of them is meant to be light. */
+const OUR_COLORS = [...new Set([...readFileSync(path.join(extension, 'page.css'), 'utf8').matchAll(/--(?:gm3|ws)-sys-color-[\w-]+: #([\da-f]{3,6});/g)].map(([, hex]) => `rgb(${(hex.length === 3 ? [...hex].map((one) => one + one).join('') : hex).match(/../g).map((one) => parseInt(one, 16)).join(', ')})`))];
 
-/** Runs in the page. */
-function findLeftovers() {
+/** Runs in the page: areas and lines that are still light, by their styles. */
+function findLeftovers(ourColors) {
+  /** A sample of a color that somebody can choose has its color in the element itself. */
+  const isSample = (element) => { for (let e = element, i = 0; e && i < 4; e = e.parentElement, i += 1) if (/background/.test(e.getAttribute('style') ?? '')) return true; return false; };
+  const isTurned = (element) => { for (let e = element; e; e = e.parentElement) if (getComputedStyle(e).filter !== 'none') return true; return false; };
   const numbers = (color) => { const all = color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return color.startsWith('color(') ? [all[0] * 255, all[1] * 255, all[2] * 255, all[3] ?? 1] : [all[0], all[1], all[2], all[3] ?? 1]; };
   const bright = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
-  const over = (top, under) => top.slice(0, 3).map((v, i) => v * top[3] + under[i] * (1 - top[3]));
   const name = (element) => { const parts = []; for (let e = element; e && e !== document.body && parts.length < 4; e = e.parentElement) parts.push((e.id && !/^[:\d]/.test(e.id) ? `#${e.id}` : '') + String(e.className?.baseVal ?? e.className ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join('')); return parts.join(' < '); };
-  const behind = (element) => { const layers = []; for (let e = element; e; e = e.parentElement) { const c = numbers(getComputedStyle(e).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; } return layers.reverse().reduce((under, top) => over(top, under), [19, 19, 20]); };
   const slide = document.querySelector('#canvas-container, .punch-viewer-content');
   const found = [];
   for (const element of document.body.querySelectorAll('*')) {
@@ -53,53 +38,108 @@ function findLeftovers() {
     const at = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, box.left + box.width / 2)), Math.min(innerHeight - 1, Math.max(0, box.top + box.height / 2)));
     if (!at || !(element.contains(at) || at.contains(element))) continue;
     const own = numbers(style.backgroundColor);
-    if (own[3] > 0.5 && bright(own) > 0.5 && box.width * box.height > 60 && style.filter === 'none') found.push(['light area', `${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`, style.backgroundColor, name(element)]);
+    if (own[3] > 0.5 && bright(own) > 0.5 && box.width * box.height > 60 && !ourColors.includes(style.backgroundColor) && style.maskImage === 'none' && !isSample(element) && !isTurned(element)) found.push(['light area', `${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`, style.backgroundColor, name(element)]);
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
       const color = numbers(style[`border${side}Color`]);
-      if (parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none' && color[3] > 0.5 && bright(color) > 0.55 && (side === 'Top' || side === 'Bottom' ? box.width : box.height) > 14) found.push(['light line', `${side} ${style[`border${side}Width`]}, ${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`, style[`border${side}Color`], name(element)]);
-    }
-    const text = [...element.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).map((node) => node.textContent.trim()).join(' ');
-    if (text && !element.closest('[aria-disabled=true], .goog-menuitem-disabled, .goog-control-disabled, [disabled], .goog-toolbar-button-disabled, .jfk-button-disabled')) {
-      const back = behind(element);
-      const front = over(numbers(style.color), back);
-      const [high, low] = [bright(front), bright(back)].sort((a, b) => b - a);
-      if ((high + 0.05) / (low + 0.05) < 3) found.push(['weak text', `"${text.slice(0, 30)}" ${((high + 0.05) / (low + 0.05)).toFixed(1)}:1`, `${style.color} on ${back.map(Math.round)}`, name(element)]);
+      if (parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none' && color[3] > 0.5 && bright(color) > 0.55 && !ourColors.includes(style[`border${side}Color`]) && !/border/.test(element.getAttribute('style') ?? '') && (side === 'Top' || side === 'Bottom' ? box.width : box.height) > 14) found.push(['light line', `${side} ${style[`border${side}Width`]}, ${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`, style[`border${side}Color`], name(element)]);
     }
   }
   return found;
 }
 
-const wanted = process.argv.slice(2).filter((one) => one in FILES);
-const names = wanted.length ? wanted : ['students', 'links', 'letter', 'album'];
+/** Runs in the page: the places of everything small that stands on top, and if it is a text. */
+function findPlaces() {
+  const found = [];
+  const name = (element) => { const parts = []; for (let e = element; e && e !== document.body && parts.length < 4; e = e.parentElement) parts.push((e.id && !/^[:\d]/.test(e.id) ? `#${e.id}` : '') + String(e.className?.baseVal ?? e.className ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join('')); return parts.join(' < '); };
+  for (const element of document.body.querySelectorAll('*')) {
+    if (element.closest('iframe, defs') || element.closest('#canvas-container, .punch-filmstrip-thumbnails')) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width < 5 || box.height < 5 || box.width > 460 || box.height > 90 || box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) continue;
+    const style = getComputedStyle(element);
+    const hasOwnLook = element.childElementCount === 0 || style.borderTopStyle !== 'none' || style.backgroundImage !== 'none' || element instanceof SVGSVGElement;
+    const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (hasOwnLook && at && (element.contains(at) || at.contains(element))) found.push([[box.left, box.top, box.width, box.height].map(Math.round), name(element), [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())]);
+  }
+  return found;
+}
+
+/** Runs in an empty page: what can be seen in the original has to be seen in the dark. Compares how far the darkest and the lightest point of a place lie apart. */
+async function findLost([dark, original, places]) {
+  const [ours, theirs] = await Promise.all([dark, original].map(async (picture) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${picture}`)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return context.getImageData(0, 0, bitmap.width, bitmap.height);
+  }));
+  const linear = Float32Array.from({ length: 256 }, (_, value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+  const range = ({ data, width: row }, [left, top, width, height]) => {
+    const seen = new Float32Array(width * height);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const i = 4 * ((top + y) * row + left + x); seen[y * width + x] = Math.cbrt(0.2126 * linear[data[i]] + 0.7152 * linear[data[i + 1]] + 0.0722 * linear[data[i + 2]]); }
+    seen.sort();
+    const few = Math.min(6, seen.length >> 4); // single pixels do not count
+    return seen[seen.length - 1 - few] - seen[few];
+  };
+  // 0.3 is about what a text needs: three times as light as what is behind it. For a sign or an edge half of that is enough.
+  return places.map(([place, name, isText]) => [isText ? 'weak text' : 'gone', place, name, range(theirs, place), range(ours, place)])
+    .filter(([kind, , , before, after]) => before >= 0.12 && after < (kind === 'gone' ? 0.45 : 0.6) * before && after < (kind === 'gone' ? 0.14 : 0.3));
+}
+
+const own = { spreadsheets: process.env.SHEET, document: process.env.DOC };
+const isOwn = Object.values(own).some(Boolean);
+const given = process.argv.slice(2);
+const jobs = [];
+/** A browser needs some seconds to start, so each one gets several scenes. */
+const share = (address, name, program, scenes, parts) => { for (let part = 0; part < parts; part += 1) jobs.push({ address, name, program, part, scenes: scenes.filter((_, index) => index % parts === part) }); };
+if (isOwn) for (const [program, address] of Object.entries(own)) { if (address) share(address, program, program, Object.entries(EDITING[program]).filter(([scene]) => !given.length || given.includes(scene)), given.length ? 1 : 5); }
+else for (const name of given.length ? given : ['students', 'links', 'letter', 'album']) { const program = FILES[name].split('/')[0]; share(`https://docs.google.com/${FILES[name]}/edit`, name, program, Object.entries(READING[program]), program === 'spreadsheets' ? 2 : 1); }
+
 const seen = new Map();
 const problems = [];
-await Promise.all(names.flatMap((file) => {
-  const scenes = Object.entries(SCENES[FILES[file].split('/')[0]]);
-  // Several browsers for every file, each does a part of the scenes.
-  const PARTS = scenes.length > 15 ? 4 : 2;
-  return Array.from({ length: PARTS }, async (_, part) => {
-    const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1360, height: 800 }, args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
-    const page = await context.newPage();
-    try {
-      await page.goto(`https://docs.google.com/${FILES[file]}/edit`, { waitUntil: 'domcontentloaded', timeout: 40_000 });
-      await page.waitForTimeout(6000);
-      for (const [scene, open] of scenes.filter((_, index) => index % PARTS === part)) {
-        try {
-          if (open) { await open(page); await page.waitForTimeout(900); }
-          await page.screenshot({ path: path.join(out, `${file}-${scene.replaceAll(' ', '-')}.png`) });
-          for (const [kind, where, color, element] of await page.evaluate(findLeftovers)) {
-            const key = `${file.padEnd(8)} ${kind.padEnd(10)} ${color.padEnd(24)} ${element}`;
-            if (!seen.has(key)) seen.set(key, `${where}  [${scene}]`);
-          }
-        } catch (error) { problems.push(`${file}, ${scene}: ${error.message.split('\n')[0].slice(0, 120)}`); }
-        for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
-        await page.locator('.docs-sidebar-close:visible, [aria-label="Close"]:visible').first().click({ timeout: 400 }).catch(() => {});
-        await page.waitForTimeout(250);
-      }
-    } catch (error) { problems.push(`${file}: ${error.message.split('\n')[0].slice(0, 140)}`); }
-    await context.close();
-  });
-}));
+async function work({ address, name, program, part, scenes }) {
+  const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1360, height: 800 }, args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  const page = await context.newPage();
+  const helper = await context.newPage();
+  await page.bringToFront();
+  page.setDefaultTimeout(2500);
+  page.on('pageerror', (error) => problems.push(`${name}: ERROR IN THE PAGE ${error.message.slice(0, 160)}`));
+  const add = (kind, color, element, where) => { const key = `${name.padEnd(8)} ${kind.padEnd(10)} ${color.padEnd(24)} ${element}`; if (!seen.has(key)) seen.set(key, where); };
+  const photo = async (file) => (await page.screenshot({ path: path.join(out, file) })).toString('base64');
+  try {
+    await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 40_000 });
+    await page.waitForTimeout(6000);
+    if (isOwn) await PREPARE[program](page);
+    for (const [scene, open] of scenes) {
+      try {
+        await open(page);
+        await page.waitForTimeout(400);
+      } catch (error) { problems.push(`${name}, ${scene}: ${error.message.split('\n')[0].slice(0, 120)}`); }
+      const file = `${name}-${scene.replaceAll(/[ ,]+/g, '-')}`;
+      const dark = await photo(`${file}.png`);
+      for (const [kind, where, color, element] of await page.evaluate(findLeftovers, OUR_COLORS)) add(kind, color, element, `${where}  [${scene}]`);
+      const places = await page.evaluate(findPlaces);
+      // The same moment without us. The extension itself switches back, with everything that is open.
+      await worker.evaluate(() => chrome.storage.local.set({ on: false }));
+      await page.waitForTimeout(550);
+      const still = new Set((await page.evaluate(findPlaces)).map(String));
+      const original = await photo(`${file}-original.png`);
+      await worker.evaluate(() => chrome.storage.local.set({ on: true }));
+      const same = places.filter((place) => still.has(String(place)));
+      if (same.length < places.length * 0.85) problems.push(`${name}, ${scene}: only ${same.length} of ${places.length} places were still there after switching`);
+      for (const [kind, place, element, before, after] of await helper.evaluate(findLost, [dark, original, same])) add(kind, `${before.toFixed(2)} became ${after.toFixed(2)}`, element, `${place}  [${scene}]`);
+      for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
+      await page.locator('.docs-sidebar-close:visible, [aria-label="Close"]:visible, .modal-dialog-title-close:visible').first().click({ timeout: 300 }).catch(() => {});
+      await page.waitForTimeout(400);
+    }
+    if (isOwn) await CLEAN_UP[program](page);
+  } catch (error) {
+    problems.push(`${name}, part ${part}: ${error.message.split('\n')[0].slice(0, 160)}`);
+    await photo(`${name}-problem-${part}.png`).catch(() => {});
+  }
+  await context.close();
+}
+// Six browsers at once are enough for one computer.
+await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await work(jobs.shift()); }));
 for (const [key, where] of [...seen].sort()) console.log(key, ' ', where);
 console.log(`\n${seen.size} places. Pictures: ${out}`);
 if (problems.length) console.log(`Could not be checked:\n  ${problems.join('\n  ')}`);

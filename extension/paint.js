@@ -399,6 +399,29 @@
     return Reflect.apply(real, this, given);
   });
 
+  // ---------------------------------------------------------------- the box for editing a cell
+
+  /**
+   * It is no canvas, and Sheets reads the colors in it, so page.css only turns the finished picture around. A dark cell would get light that way.
+   * So its frame gets a mark. Nothing inside of the frame is touched.
+   */
+  const STAYS = `${MARK}-stays`;
+  const frames = new WeakSet();
+  function watchFrame({ target }) {
+    const frame = target?.closest?.('.input-box');
+    if (!frame || frames.has(frame)) return;
+    frames.add(frame);
+    const look = () => {
+      const { backgroundColor, color } = frame.style;
+      const stays = Boolean(backgroundColor && color) && !colors.canBeTurned(backgroundColor, color);
+      if (frame.hasAttribute(STAYS) !== stays) frame.toggleAttribute(STAYS, stays);
+    };
+    new MutationObserver(look).observe(frame, { attributes: true, attributeFilter: ['style'] });
+    look();
+  }
+  document.addEventListener('focusin', watchFrame, true);
+  watchFrame({ target: document.activeElement });
+
   // ---------------------------------------------------------------- the first moment, and when somebody switches
 
   /** Charts are painted once and not again when somebody switches. Until Google paints them the next time, a filter turns them around. */

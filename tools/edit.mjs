@@ -1,63 +1,142 @@
-// The most important promise: editing in dark mode must not change the colors of a file.
-// Types into a sheet that everybody with the link may edit, once with and once without the extension, and compares what Google has saved.
-//   node tools/edit.mjs <address of an empty test sheet>
-// ONLY for our own test sheet. It writes over the first cells.
+// The most important promise: working in dark mode must not change what is saved in a file, what is copied out of it, or a chart that is downloaded.
+// Does the same work with and without the extension, in files that everybody with the link may edit, and compares the results.
+//   SHEET=<address> DOC=<address> node tools/edit.mjs      one of the two is enough
+// ONLY for our own test files. Every browser makes a tab of its own in the file and deletes it at the end.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { SHEET_HTML } from './example.mjs';
+import { CLEAN_UP, PREPARE, all, cell, click, entry, paste, point, press, type } from './scenes.mjs';
 
-const extension = path.join(import.meta.dirname, '../extension');
-const id = /\/d\/([\w-]+)/.exec(process.argv[2] ?? '')?.[1];
-if (!id) throw new Error('The address of our own test sheet is missing.');
+const extension = path.resolve(process.env.EXTENSION_DIR ?? path.join(import.meta.dirname, '../extension'));
+const idOf = (address) => /\/d\/([\w-]+)/.exec(address)[1];
 
-/** Every cell as Google has saved it: its text, and the colors it has in the simple web view of the sheet. */
-async function saved(page) {
-  await page.goto(`https://docs.google.com/spreadsheets/d/${id}/htmlview`, { waitUntil: 'load' });
-  const frame = page.frames().find((one) => one.url().includes('/htmlview/sheet')) ?? page.mainFrame();
-  return frame.evaluate(() => [...document.querySelectorAll('table.waffle tbody tr')].slice(0, 16).map((row) => [...row.querySelectorAll('td')].slice(0, 8).map((cell) => {
-    const inner = cell.querySelector('span, div, a') ?? cell;
-    return [cell.textContent, getComputedStyle(cell).backgroundColor, getComputedStyle(inner).color].join(' | ');
-  })));
+/** What the page would give to the clipboard. The clipboard of this computer is not touched. */
+const copy = (name) => async (page, results) => {
+  const html = await page.evaluate(() => {
+    const { contentWindow: inside = window } = document.activeElement;
+    const data = new inside.DataTransfer();
+    inside.document.activeElement.dispatchEvent(new inside.ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }));
+    return data.getData('text/html');
+  });
+  results.push([name, html]);
+};
+const pasteCopied = async (page, results) => paste(results.at(-1)[1])(page);
+/** A part of the text in a cell gets another look. */
+const inTheCell = (keys) => all(press('F2'), press('Shift+Home'), press(keys), press('Enter'));
+
+const sheet = [
+  cell('A4'), type('x typed'), press('Enter'), // over a cell
+  cell('B2'), press('F2'), type(' x'), press('Enter'), // white text on navy, in the cell
+  cell('F5'), press('F2'), type(' x'), press('Enter'), // green on green
+  cell('E6'), press('F2'), press('Home'), type('1'), press('Enter'), // a colored number
+  cell('A7'), point(400, 129), press('End'), type(' x'), press('Enter'), // in the bar above the cells
+  cell('A8'), press('F2'), press('Shift+Home'), press('ControlOrMeta+b'), press('End'), type(' x'), press('Enter'), // a part in bold
+  cell('B9'), inTheCell('ControlOrMeta+i'), // only the look
+  cell('H3'), type('new x'), press('Enter'), // an empty cell
+  cell('H6'), type('see https://example.com/x now'), press('Enter'), // Google makes a link out of it
+  cell('H7'), type('a part x'), press('Shift+Home'), press('ControlOrMeta+k'), type('example.org'), press('Enter'), press('Enter'), // a link on a text
+  cell('H6'), point(400, 129), press('End'), type(' y'), press('Enter'), // a link and a text, changed in the bar
+  cell('F3'), copy('one cell'), cell('H5'), pasteCopied,
+  cell('A1:H11'), copy('the whole table'),
+];
+const SHEET_CHANGES = ['x typed', 'Who x', 'Done x', '1410', 'Bookshelf x', 'Bathroom tiles x', 'new x', 'https://example.com/x', 'now y', 'a part x'];
+
+const word = point(545, 335, 'left', 2); // "evening" in our example
+const toTheEndOfTheLine = press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End'); // on a Mac, "End" only scrolls
+const doc = [
+  point(480, 288), toTheEndOfTheLine, type(' x'), // in the heading
+  point(500, 571), toTheEndOfTheLine, type(' x'), // in the table
+  word, press('ControlOrMeta+u'), copy('a word'), press('ControlOrMeta+ArrowDown'), press('Enter'), type('Pasted: '), pasteCopied,
+  press('Enter'), type('Normal, '), press('ControlOrMeta+b'), type('bold, '), press('ControlOrMeta+b'), press('ControlOrMeta+i'), type('italic'), press('ControlOrMeta+i'),
+  press('Enter'), type('See https://example.com/x now'), // Google makes a link out of it
+  press('Enter'), type('Marked'), press('Shift+Home'), click('#bgColorButton'), click('[aria-label="yellow" i], [aria-label*="yellow" i]'), click('#textColorButton'), click('[aria-label="red" i], [aria-label*="red" i]'), press('ArrowRight'),
+  press('ControlOrMeta+a'), copy('the whole document'),
+];
+const DOC_CHANGES = ['evening', 'Pasted:', 'bold,', 'italic', 'https://example.com/x', 'Marked', 'mountains x', 'lake x'];
+
+/** The file as Google has saved it, only the tab of this browser. */
+async function savedSheet(context, address, page) {
+  const name = (await page.locator('.docs-sheet-active-tab').innerText()).trim();
+  const answer = await context.request.get(`https://docs.google.com/spreadsheets/d/${idOf(address)}/export?format=zip`);
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'dark-mode-edit-'));
+  const file = path.join(folder, 'sheet.zip');
+  writeFileSync(file, await answer.body());
+  const html = execFileSync('unzip', ['-p', file, `${name}.html`], { encoding: 'utf8' });
+  rmSync(folder, { recursive: true });
+  return html;
+}
+async function savedDoc(context, address, page) {
+  const tab = new URL(page.url()).searchParams.get('tab');
+  return (await context.request.get(`https://docs.google.com/document/d/${idOf(address)}/export?format=html&tab=${tab}`)).text();
 }
 
-async function start(load) {
-  const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1280, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'], args: load ? [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] : [] });
+/** Every text with all its styles. The names of classes and the numbers that Google gives to things are different every time, the styles are not. */
+async function partsOf(context, html) {
   const page = await context.newPage();
-  await page.goto(`https://docs.google.com/spreadsheets/d/${id}/edit`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(7000);
-  return { context, page };
-}
-const goTo = async (page, cell) => { await page.click('#t-name-box'); await page.keyboard.type(cell); await page.keyboard.press('Enter'); await page.waitForTimeout(300); };
-const waitUntilSaved = (page) => page.waitForTimeout(4000);
-
-/** The same work a person does. Every way to change a cell is in it. */
-async function work(page, word) {
-  await goTo(page, 'A4'); await page.keyboard.type(`${word} typed`); await page.keyboard.press('Enter'); // over a cell
-  await goTo(page, 'B2'); await page.keyboard.press('F2'); await page.keyboard.type(` ${word}`); await page.keyboard.press('Enter'); // white text on navy, in the cell
-  await goTo(page, 'F5'); await page.keyboard.press('F2'); await page.keyboard.type(` ${word}`); await page.keyboard.press('Enter'); // dark red on pink
-  await goTo(page, 'E6'); await page.keyboard.press('F2'); await page.keyboard.press('Home'); await page.keyboard.type('1'); await page.keyboard.press('Enter'); // a colored number
-  await goTo(page, 'A7'); await page.click('#t-formula-bar-input .cell-input'); await page.keyboard.press('End'); await page.keyboard.type(` ${word}`); await page.keyboard.press('Enter'); // in the formula bar
-  await goTo(page, 'A8'); await page.keyboard.press('F2'); await page.keyboard.press('Shift+Home'); await page.keyboard.press('ControlOrMeta+b'); await page.keyboard.press('End'); await page.keyboard.type(` ${word}`); await page.keyboard.press('Enter'); // a part in bold
-  await goTo(page, 'H3'); await page.keyboard.type(`new ${word}`); await page.keyboard.press('Enter'); // an empty cell
-  await goTo(page, 'F3'); await page.keyboard.press('ControlOrMeta+c'); await goTo(page, 'H5'); await page.keyboard.press('ControlOrMeta+v'); await page.waitForTimeout(600); // copy and paste
-  await waitUntilSaved(page);
+  await page.setContent(html);
+  const parts = await page.evaluate(() => [...document.body.querySelectorAll('td, p, h1, h2, li, span, a, b, i, div')].filter((one) => one.textContent.trim()).map((one) => {
+    const { color, backgroundColor, fontWeight, fontStyle, fontFamily, fontSize, textDecorationLine, textDecorationColor, borderTopColor, borderBottomColor } = getComputedStyle(one);
+    return [one.tagName, `"${one.textContent.trim().slice(0, 60)}"`, color, backgroundColor, fontWeight, fontStyle, fontFamily, fontSize, textDecorationLine, textDecorationColor, borderTopColor, borderBottomColor].join(' ');
+  }));
+  await page.close();
+  return parts;
 }
 
-async function fill(page) {
-  await goTo(page, 'A1');
-  await page.evaluate((html) => navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob(['x'], { type: 'text/plain' }) })]), SHEET_HTML);
-  await page.keyboard.press('ControlOrMeta+v');
-  await waitUntilSaved(page);
+async function chartPicture(page) {
+  await all(cell('A2'), entry('Insert', 'Chart'))(page);
+  const [x, y] = await page.evaluate(() => { const box = document.querySelector('.waffle-objwrap-gvizchart').getBoundingClientRect(); return [box.right - 18, box.top + 18]; });
+  await point(x, y)(page);
+  await page.locator('.goog-menuitem:visible, .goog-submenu:visible', { hasText: 'Download' }).last().click();
+  await page.waitForTimeout(600);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.goog-menuitem:visible', { hasText: 'PNG' }).last().click()]);
+  return readFileSync(await download.path()).toString('base64');
 }
 
-const results = {};
-for (const load of [false, true]) {
-  const { context, page } = await start(load);
-  await fill(page);
-  await work(page, 'x');
-  results[load] = await saved(page);
-  await context.close();
+/** The same work a person does. Gives back everything that must be the same with and without us. */
+async function work(program, address, load) {
+  const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1360, height: 800 }, args: load ? [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] : [] });
+  const page = await context.newPage();
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 40_000 });
+    await page.waitForTimeout(6000);
+    const state = await page.evaluate(() => document.documentElement.getAttribute('data-dark-mode-for-sheets'));
+    if (state !== (load ? 'menus cells' : null)) throw new Error(`The page should be ${load ? 'dark' : 'light'}, but it is "${state}".`);
+    await PREPARE[program](page);
+    const copied = [];
+    for (const step of program === 'document' ? doc : sheet) await step(page, copied);
+    const results = {};
+    for (const [name, html] of copied) results[`copied: ${name}`] = await partsOf(context, html);
+    if (program === 'spreadsheets') results['a downloaded chart'] = [await chartPicture(page)];
+    await page.waitForTimeout(3500);
+    const html = await (program === 'document' ? savedDoc : savedSheet)(context, address, page);
+    results['saved in the file'] = await partsOf(context, html);
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
+    await CLEAN_UP[program](page);
+    return results;
+  } catch (error) {
+    await page.screenshot({ path: path.join(os.tmpdir(), `edit-problem-${program}-${load}.png`) });
+    throw error;
+  } finally {
+    await context.close();
+  }
 }
-const differences = results[false].flatMap((row, y) => row.map((cell, x) => (cell === results[true][y]?.[x] ? null : `${String.fromCharCode(65 + x)}${y + 1}: without "${cell}", with "${results[true][y]?.[x]}"`))).filter(Boolean);
-console.log(differences.length ? `DIFFERENT, the extension changes the file:\n${differences.join('\n')}` : `The same ${results[true].flat().length} cells with and without the extension: every text and every color.`);
-process.exitCode = differences.length ? 1 : 0;
+
+let wrong = 0;
+await Promise.all([['spreadsheets', process.env.SHEET, SHEET_CHANGES], ['document', process.env.DOC, DOC_CHANGES]].filter(([, address]) => address).map(async ([program, address, changes]) => {
+  const [ours, original] = await Promise.all([true, false].map((load) => work(program, address, load)));
+  const lines = [];
+  for (const [name, parts] of Object.entries(ours)) {
+    const different = Array.from({ length: Math.max(parts.length, original[name].length) }, (_, index) => index).filter((index) => parts[index] !== original[name][index]);
+    lines.push(`${different.length || parts.length === 0 ? 'WRONG' : 'right'}  ${program}, ${name}: ${parts.length} parts compared${different.slice(0, 5).map((index) => `\n   without: ${original[name][index]?.slice(0, 260)}\n   with:    ${parts[index]?.slice(0, 260)}`).join('')}`);
+    wrong += different.length || parts.length === 0 ? 1 : 0;
+  }
+  // A test that has done nothing would find no difference either.
+  const text = ours['saved in the file'].join('\n').replaceAll(',', '');
+  for (const change of changes.filter((one) => !text.includes(one.replaceAll(',', '')))) { wrong += 1; lines.push(`WRONG  ${program}: the test itself did not work, "${change}" is missing in the file`); }
+  console.log(lines.join('\n'));
+}));
+console.log(wrong ? `\n${wrong} things are wrong.` : '\nThe files, the copies and the picture are the same with and without the extension.');
+process.exitCode = wrong ? 1 : 0;

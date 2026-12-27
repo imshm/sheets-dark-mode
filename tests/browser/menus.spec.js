@@ -1,6 +1,6 @@
 // Rules of Google that have a color written directly in them.
 import '../../extension/lib/colors.js';
-import { expect, test } from './fixtures.js';
+import { expect, seen, test } from './fixtures.js';
 
 const { look } = globalThis.darkSheetColors;
 const styleOf = (page, selector) => page.evaluate((one) => { const { color, backgroundColor, borderTopColor } = getComputedStyle(document.querySelector(one)); return { color, backgroundColor, borderTopColor }; }, selector);
@@ -53,4 +53,27 @@ test('a style that comes later gets dark as well', async ({ open }) => {
   const page = await open();
   await page.evaluate(() => { const late = document.createElement('style'); late.textContent = '.late { background: #ffffff; }'; document.head.append(late); document.body.insertAdjacentHTML('beforeend', '<p class="late">Late</p>'); });
   await expect.poll(async () => light((await styleOf(page, '.late')).backgroundColor)).toBeLessThan(0.3);
+});
+
+test('a formula can be read in the bar above the cells', async ({ open }) => {
+  const page = await open();
+  for (const part of ['#formula', '#formula-number']) expect(light((await styleOf(page, part)).color), part).toBeGreaterThan(0.65);
+  const { b } = look((await styleOf(page, '#formula-number')).color.replace(/^rgba?\((\d+), (\d+), (\d+).*/, 'rgb($1, $2, $3)'));
+  expect(b, 'a number is still blue').toBeLessThan(-0.05);
+});
+
+test('the edge of an input field can be seen, also in a window that is a little lighter', async ({ open }) => {
+  const page = await open();
+  expect(light((await styleOf(page, '.old-window .jfk-textinput')).borderTopColor)).toBeGreaterThan(0.45);
+});
+
+test('a black or grey picture in a style rule gets light, one with several colors and a color sample stay', async ({ open, set }) => {
+  const page = await open();
+  const icons = async () => ({ black: await seen(page, 5, 430), grey: await seen(page, 45, 430), blue: await seen(page, 85, 430), white: await seen(page, 95, 430), sample: await seen(page, 125, 430) });
+  const dark = await icons();
+  expect(look(dark.black).l).toBeGreaterThan(0.8);
+  expect(look(dark.grey).l).toBeGreaterThan(0.65);
+  expect(dark).toMatchObject({ blue: '#1a73e8', white: '#ffffff', sample: '#000000' });
+  await set({ on: false });
+  await expect.poll(icons).toEqual({ black: '#000000', grey: '#5f6368', blue: '#1a73e8', white: '#ffffff', sample: '#000000' });
 });

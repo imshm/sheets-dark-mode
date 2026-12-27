@@ -78,7 +78,7 @@ const editingBox = (name) => attempt(`editing in ${name}`, async () => {
   const [original, ours] = await both(name, async (page) => {
     const look = (state) => page.evaluate((now) => {
       const found = {};
-      for (const [index, box] of [...document.querySelectorAll('.cell-input')].filter((one) => !one.closest('#t-formula-bar-input')).entries()) {
+      for (const [index, box] of [...document.querySelectorAll('.input-box, .cell-input:not(.input-box *, #t-formula-bar-input *)')].entries()) {
         const extra = document.createElement('div');
         // What Google puts into the box: links, parts in bold, chips
         for (const [tag, className] of [['a', 'waffle-rich-text-link'], ['a', ''], ['b', ''], ['span', ''], ['span', 'waffle-rich-text-chip'], ['font', '']]) { const part = document.createElement(tag); part.className = className; part.textContent = 'x'; if (tag === 'a') part.href = 'https://example.com'; extra.append(part); }

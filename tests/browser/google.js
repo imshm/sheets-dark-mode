@@ -12,11 +12,14 @@ export const CELLS = [
 ];
 export const [WIDTH, HEIGHT] = [120, 40];
 
+/** Small pictures the way Google writes them into its style rules. */
+const picture = (colors) => `url("data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">${colors.map((color, index) => `<path ${color ? `fill="${color}" ` : ''}d="M${10 * index} 0h10v20h-10z"/>`).join('')}</svg>`).toString('base64')}")`;
+
 export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   body { margin: 0; background: #fff; }
   .docsDarkMode { --from-google: yes; }
   #docs-chrome { height: 40px; background: var(--gm3-sys-color-surface-container-low, #f8fafd); color: var(--gm3-sys-color-on-surface, #1f1f1f); }
-  .cell-input { width: 100px; height: 20px; background-color: var(--gm3-sys-color-surface, #fff); }
+  .cell-input { width: 100px; height: 20px; outline: none; background-color: var(--gm3-sys-color-surface, #fff); }
   #t-formula-bar-input .cell-input { color: var(--gm3-sys-color-on-surface, #1f1f1f); }
   /* fixed colors, like in the older windows of Google */
   .old-window { background: #fff; color: rgba(0, 0, 0, .54); border: 1px solid #dadada; }
@@ -24,8 +27,20 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
   .old-window .button { background-color: #1a73e8; color: #fff; }
   .old-window .hover { background-color: rgba(0, 0, 0, .08); }
   .title.stronger { color: rgb(204, 0, 0); }
+  .old-window .jfk-textinput { border: 1px solid #d9d9d9; }
+  .default-formula-text-color { color: rgb(0, 0, 0); }
+  .number { color: rgb(17, 87, 206); }
+  .icon { position: absolute; top: 420px; width: 20px; height: 20px; }
+  .icon.black { left: 0; background: ${picture([''])} no-repeat; }
+  .icon.grey::after { content: ${picture(['#5f6368'])}; }
+  .icon.grey { left: 40px; }
+  .icon.colorful { left: 80px; background: ${picture(['#1a73e8', '#ffffff'])} no-repeat; }
+  .icon.colorswatch { left: 120px; background: ${picture([''])} no-repeat, #fff2cc; }
   .title { color: #111; }
   .cell-input.fixed { color: #000; background-color: #fff; }
+  /* the frame around the box for editing a cell */
+  .input-box { position: absolute; left: 300px; top: 300px; padding: 4px; border: 2px solid rgb(50, 113, 234); }
+  .docs-gm .input-box { border: 2px solid var(--gm3-sys-color-primary, #0b57d0); outline: 2px solid var(--gm3-sys-color-inverse-primary, #a8c7fa); }
   body { color: var(--gm3-sys-color-on-surface, #1f1f1f); }
   a:link { color: #15c; }
   .waffle-rich-text-link, a.waffle-rich-text-link { color: rgb(17, 85, 204); }
@@ -36,13 +51,13 @@ export const sheet = `<!doctype html><html><head><title>A sheet</title><style>
 </style></head>
 <body class="docs-gm">
   <div id="docs-chrome">File Edit View</div>
-  <div id="t-formula-bar-input"><div class="cell-input">=SUM(A1)</div></div>
+  <div id="t-formula-bar-input"><div class="cell-input"><span class="default-formula-text-color" id="formula">=SUM(A1, </span><span class="number" id="formula-number">2</span>)</div></div>
   <div id="waffle-grid-container"><style>.ritz .waffle a { color: inherit; } .ritz .waffle .s0 { background-color: #ffffff; color: #000000; } .ritz .waffle .s1 { background-color: #ffd966; color: #000000; border-bottom: 1px solid #000000; }</style>
     <div class="ritz"><table class="waffle"><tr><td class="s0">A</td><td class="s1">B</td></tr></table></div></div>
   <canvas id="grid" width="400" height="120"></canvas>
   <div class="waffle-objwrap-gvizchart"><canvas id="chart" width="100" height="60"></canvas></div>
-  <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p></div><p class="title stronger">Late</p><i class="colorswatch">x</i>
-  <div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text <a href="https://example.com" class="waffle-rich-text-link">link</a> <a href="https://example.com" id="plain-link">link</a> <b>bold</b> <span class="smart">chip</span></div>
+  <div class="old-window"><p class="title">Title</p><p class="name">Name</p><p class="button">OK</p><p class="hover">Row</p><p class="jfk-textinput">Field</p></div><i class="icon black"></i><i class="icon grey"></i><i class="icon colorful"></i><i class="icon colorswatch"></i><p class="title stronger">Late</p><i class="colorswatch">x</i>
+  <div class="input-box" id="frame" style="color: rgb(0, 0, 0); background-color: rgb(255, 255, 255)"><div class="cell-input fixed" id="waffle-rich-text-editor" contenteditable style="color: rgb(0, 0, 0)">text <a href="https://example.com" class="waffle-rich-text-link">link</a> <a href="https://example.com" id="plain-link">link</a> <b>bold</b> <span class="smart">chip</span> <span class="default-formula-text-color">=1</span> <span class="number">2</span></div></div>
   <div class="cell-input" id="closed-editor">closed <span class="smart">chip</span></div>
   <p><a href="https://example.com" id="link-in-a-window">link</a></p>
   <script>

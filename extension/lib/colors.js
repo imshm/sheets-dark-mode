@@ -22,6 +22,8 @@
     return numbers ? [Number(numbers[1]), Number(numbers[2]), Number(numbers[3]), numbers[4] === undefined ? 1 : Number(numbers[4])] : null;
   }
 
+  const toHex = (rgb) => `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+
   function toOklch([red, green, blue]) {
     const [r, g, b] = [red, green, blue].map((value) => toLinear(value / 255));
     const long = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -61,7 +63,7 @@
       strength = low;
     }
     const rgb = toLinearRgb(l, strength, h).map((value) => Math.round(clamp(toGamma(Math.max(0, value))) * 255));
-    return alpha < 1 ? `rgba(${rgb.join(', ')}, ${alpha})` : `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+    return alpha < 1 ? `rgba(${rgb.join(', ')}, ${alpha})` : toHex(rgb);
   }
 
   /** 1 for yellow, 0 for everything that is far from it. Dark yellow looks brown, so yellow has to stay lighter than the rest. */
@@ -170,6 +172,21 @@
     return first && second ? distance(first.before, second.before) : 0;
   });
 
+  /** What the filter in page.css makes out of a color: invert(0.88) hue-rotate(180deg). */
+  const turned = (color) => {
+    const [r, g, b] = (parse(color) ?? [255, 255, 255]).map((value) => 224.4 - 0.76 * value);
+    return toHex([-0.574 * r + 1.43 * g + 0.144 * b, 0.426 * r + 0.43 * g + 0.144 * b, 0.426 * r + 1.43 * g - 0.856 * b].map((value) => Math.round(clamp(value, 0, 255))));
+  };
+
+  /**
+   * The box for editing a cell can only be turned around as a whole, by that filter. Does this look more like the cell in the dark than
+   * the real colors do, and can the text be read? For a dark cell the answer is no, it would get light.
+   */
+  const canBeTurned = (cell, text) => remember(`turn ${cell} ${text}`, () => {
+    const far = (change) => apart(change(cell), ground(cell)) + apart(change(text), ink(text, cell));
+    return far(turned) < far((color) => color) && contrast(turned(text), turned(cell)) >= Math.min(3, contrast(text, cell));
+  });
+
   /** What a color looks like, with the hue in degrees. */
   const look = (color) => {
     const rgba = parse(color);
@@ -177,5 +194,5 @@
     return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: brightness(color) };
   };
 
-  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, contrast, look, remembered: () => memory.size };
+  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, contrast, turned, canBeTurned, look, remembered: () => memory.size };
 })();

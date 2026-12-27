@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import '../../extension/lib/colors.js';
 import { NAMES, PALETTE } from './palette.js';
 
-const { ground, ink, line, mark, look } = globalThis.darkSheetColors;
+const { canBeTurned, ground, ink, line, mark, look, turned } = globalThis.darkSheetColors;
 const WHITE = '#ffffff';
 const hueGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 /** Contrast as WCAG counts it: 1 is no difference, 21 is black on white. */
@@ -113,6 +113,20 @@ test('lines and small signs: grid lines show, chart colors stay as they are', ()
   assert.ok(look(mark('#444746')).l > 0.6);
   for (const color of ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ff6d01', '#46bdc6']) assert.equal(mark(color), color);
   assert.ok(look(mark('#ffffff')).l < 0.26);
+});
+
+test('the box for editing a cell is turned around only when that looks right', () => {
+  for (const [cell, text] of [['#ffffff', '#000000'], ['#f3f3f3', '#000000'], ['#ffffff', '#cc0000'], ['#d9ead3', '#38761d'], ['#ffd966', '#000000'], ['#ffffff', '#ffffff']]) assert.ok(canBeTurned(cell, text), `${text} on ${cell}`);
+  for (const [cell, text] of [['#1c4587', '#ffffff'], ['#000000', '#ffffff'], ['#434343', '#ffffff'], ['#4285f4', '#ffffff'], ['#ff0000', '#ffffff'], ['#e06666', '#000000']]) assert.ok(!canBeTurned(cell, text), `${text} on ${cell}`);
+});
+
+test('a text can be read while its cell is edited, on every color', () => {
+  for (const cell of PALETTE) {
+    for (const text of ['#000000', '#ffffff']) {
+      const change = canBeTurned(cell, text) ? turned : (color) => color;
+      assert.ok(contrast(change(text), change(cell)) >= Math.min(contrast(text, cell), 3), `${text} on ${cell} became ${change(text)} on ${change(cell)}`);
+    }
+  }
 });
 
 test('what is not a plain color stays untouched', () => {

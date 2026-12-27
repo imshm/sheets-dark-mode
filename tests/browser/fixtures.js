@@ -77,3 +77,13 @@ export const pixel = (page, x, y, id = 'grid') => page.evaluate(([left, top, nam
 }, [x, y, id]);
 /** The cell and its text, as they are painted. */
 export const cellOf = async (page, { at: [x, y] }) => ({ cell: await pixel(page, x * WIDTH + 100, y * HEIGHT + 5), text: await pixel(page, x * WIDTH + 25, y * HEIGHT + 25) });
+
+/** The color that a person sees at this place of the page, with every filter. */
+export async function seen(page, x, y) {
+  const picture = (await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).toString('base64');
+  return page.evaluate(async (data) => {
+    const context = new OffscreenCanvas(1, 1).getContext('2d');
+    context.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), 0, 0);
+    return `#${[...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((one) => one.toString(16).padStart(2, '0')).join('')}`;
+  }, picture);
+}

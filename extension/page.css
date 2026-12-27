@@ -28,8 +28,8 @@
     --gm3-sys-color-on-error-rgb: 96,20,16;
     --gm3-sys-color-on-error-container: #f9dedc;
     --gm3-sys-color-on-error-container-rgb: 249,222,220;
-    --gm3-sys-color-on-primary: #062e6f;
-    --gm3-sys-color-on-primary-rgb: 6,46,111;
+    --gm3-sys-color-on-primary: #1f1f1f; /* Google has a dark blue here, but in Sheets these buttons are green */
+    --gm3-sys-color-on-primary-rgb: 31,31,31;
     --gm3-sys-color-on-primary-container: #d3e3fd;
     --gm3-sys-color-on-primary-container-rgb: 211,227,253;
     --gm3-sys-color-on-primary-fixed: #041e49;
@@ -215,6 +215,39 @@
     --gm3-sys-color-on-surface-variant: initial;
     --gm3-sys-color-outline-variant: initial;
   }
+  /* Windows and menus are lighter than the page. There Google's own dark lines can hardly be seen. */
+  html[data-dark-mode-for-sheets] :is(.goog-menu, .modal-dialog, .jfk-bubble, .docs-linkbubble-bubble) {
+    --gm3-sys-color-outline-variant: #5f6368;
+    --gm3-sys-color-outline-variant-rgb: 95,99,104;
+  }
+
+  /* The edge of this field is a shadow, on a dark page nobody sees a shadow */
+  html[data-dark-mode-for-sheets] .docs-charts-editor-selector-bundle-selector .docs-material-gm-labeled-select-outer-box {
+    outline: 1px solid #5f6368;
+    outline-offset: -1px;
+  }
+
+  /* Samples of colors and themes stay as they are, so the paper and the text of a sample stay as well */
+  html[data-dark-mode-for-sheets] :is(.waffle-theme-thumbnail, .docs-charts-editor-charttype-option, .waffle-charteditor-recommendation-option) {
+    background-color: #fff;
+  }
+  html[data-dark-mode-for-sheets] :is(#waffle-conditionalformat-gradient-format-button, .waffle-conditionalformat-active-style-check, .waffle-banding-sidebar-color-preview-label) {
+    color: #1f1f1f;
+  }
+  /* but not the list around them */
+  html[data-dark-mode-for-sheets] .waffle-conditionalformat-default-menu :is(.goog-palette.trix-palette, .goog-palette-cell-selected.goog-palette-cell-selected) {
+    background: transparent;
+  }
+  /* A black sample in a dark list needs an edge, like Google gives one to the white sample in a white list */
+  html[data-dark-mode-for-sheets] :is(.docs-material-colorpalette-colorswatch-dark:not(.docs-material-colorpalette-colorswatch-translucent-wrapper), .docs-material-colorpalette-colorswatch-dark .docs-material-colorpalette-colorswatch-overlay) {
+    border: 1px solid #8e918f;
+  }
+  html[data-dark-mode-for-sheets] #t-border-palette .goog-palette-table {
+    border-color: #444746;
+  }
+  html[data-dark-mode-for-sheets] #t-border-palette .goog-palette-cell-selected {
+    background-color: #444746;
+  }
   /* The hit of a search on a slide, and the field for drawing a sign in Docs: what lies behind them stays light */
   html[data-dark-mode-for-sheets] .sketchy-text-find-match-overlay {
     fill: #c4eed0 !important;
@@ -223,11 +256,15 @@
     background-color: #fff !important;
   }
 
-  /* small arrows and ticks that are dark pictures */
-  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-collapsible-icon, [class*="docs-charts-editor-material"][class$="dropdown-icon"], .docs-material-gm-labeled-select-dropdown-icon) {
+  /* Small signs that are dark pictures. menus.js handles the ones that stand in a style rule, these stand in the page or in a file. */
+  html[data-dark-mode-for-sheets] :is([class*="docs-charts-editor-material"][class$="dropdown-icon"], .docs-material-gm-labeled-select-dropdown-icon, .docs-charts-editor-charttype-select-icon > svg) {
     filter: invert(1);
   }
-  html[data-dark-mode-for-sheets~="cells"] .waffle-kennedy-column-menu-button:not(.column-button-entire-col-selected) {
+  html[data-dark-mode-for-sheets] .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)) {
+    filter: invert(1) hue-rotate(180deg); /* some of them are green, and green they stay */
+  }
+  /* the same for signs that lie on the cells: with white cells they have to stay dark */
+  html[data-dark-mode-for-sheets~="cells"] :is(.waffle-kennedy-column-menu-button:not(.column-button-entire-col-selected), .waffle-overflow-menu-material:not(.waffle-overflow-menu-material-white)) {
     filter: invert(1);
   }
   html[data-dark-mode-for-sheets] [class*="waffle-filterbox"].goog-zippy-header svg polygon {
@@ -313,10 +350,10 @@
     filter: invert(0.9) hue-rotate(180deg);
   }
 
-  /* Sheets: the box in which a cell is edited. Sheets reads the colors in it and saves them in the file. So everything in it has to be exactly
-     as Google made it: the variables have no value here, then Google's own light colors count. menus.js leaves the box out as well.
+  /* Sheets: the box in which a cell is edited, and its frame. Sheets reads the colors in it and saves them in the file. So everything in it has
+     to be exactly as Google made it: the variables have no value here, then Google's own light colors count. menus.js leaves the box out as well.
      Only the finished picture is turned around. */
-  html[data-dark-mode-for-sheets] .cell-input:not(#t-formula-bar-input *) {
+  html[data-dark-mode-for-sheets] :is(.input-box, .cell-input):not(#t-formula-bar-input *) {
     --gm3-sys-color-background: initial;
     --gm3-sys-color-background-rgb: initial;
     --gm3-sys-color-error: initial;
@@ -504,11 +541,11 @@
     --ws-sys-color-premium-text-gradient02: initial;
     color-scheme: normal;
   }
-  :where(html[data-dark-mode-for-sheets] .cell-input:not(#t-formula-bar-input *)) {
+  :where(html[data-dark-mode-for-sheets] :is(.input-box, .cell-input:not(.input-box *, #t-formula-bar-input *))) {
     color: #1f1f1f; /* without any weight: only when Google says nothing else */
   }
-  html[data-dark-mode-for-sheets~="cells"] .cell-input:not(#t-formula-bar-input *) {
-    filter: invert(0.88) hue-rotate(180deg);
+  html[data-dark-mode-for-sheets~="cells"] .input-box:not([data-dark-mode-for-sheets-stays]) { /* paint.js marks the frame of a dark cell, that one stays */
+    filter: invert(0.88) hue-rotate(180deg); /* the same numbers as `turned` in colors.js */
   }
 
   /* Docs: the own text cursor has the color of the text, black on a dark page cannot be seen. The cursors of other people keep their colors. */

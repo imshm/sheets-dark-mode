@@ -9,10 +9,12 @@
 
   const page = document.documentElement;
   const IN_THE_DARK = `:where(html[${MARK}])`; // :where adds no weight, so no rule gets stronger than before
-  // Sheets reads the colors in the box for editing a cell and saves them, so nothing in it may change.
-  const NOT_IN_A_CELL = ':where(:not(.cell-input, .cell-input *))';
-  // Color palettes, the slide show, paper, the first simple table (paint.js does that), and what Google already made dark
-  const LEAVE_ALONE = /cell-input|rich-text|palette|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|\.ritz|dark|^html|^:root|::selection/i;
+  // Sheets reads the colors in the box for editing a cell and saves them, so nothing in it may change. The bar above the cells looks the same
+  // from inside, but Sheets does not read its colors.
+  const NOT_IN_A_CELL = ':where(:not(.input-box, .input-box *, .cell-input:not(#t-formula-bar-input *), .cell-input:not(#t-formula-bar-input *) *))';
+  // Color palettes, the slide show, paper, the first simple table (paint.js does that), what Google already made dark, and signs that lie on the cells
+  const LEAVE_ALONE = /cell-input|rich-text|palette(?!-label)|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|column-menu-button|overflow-menu-material|\.ritz|dark|^html|^:root|::selection/i;
+  const FIELD = /input|textarea|select|radio|checkbox|button/i;
   const OTHER_MEDIA = /print|prefers-color-scheme|forced-colors|high-contrast/;
   const LINES = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color'];
 
@@ -33,6 +35,19 @@
   };
   const darkInk = (color) => (look(color).l < 0.62 ? ink(color) : color);
   const darkLine = (color) => { const { l, c } = look(color); return l >= 0.6 || c < 0.04 ? line(color) : color; };
+  /** The edge of an input field says where one can write. It has to be seen also in a window, and windows are a little lighter than the page. */
+  const darkEdge = (color) => { const { l, c } = look(color); return l > 0.7 && l < 0.95 && c < 0.04 && alphaOf(color) === 1 ? '#5f6368' : darkLine(color); };
+
+  /** A small picture that stands in the rule itself. A black or grey one gets light, one with several colors stays as it is. */
+  function lightPicture(value) {
+    const data = /^url\("data:image\/svg\+xml;base64,([\w+/=]+)"\)/.exec(value)?.[1];
+    if (!data) return value;
+    const svg = atob(data);
+    const colors = [...svg.matchAll(/(?:fill|stroke)="([^"]+)"/g)].map(([, color]) => color).filter((color) => color !== 'none');
+    if (colors.some((color) => !plain(color) || look(plain(color)).l > 0.65)) return value;
+    const complete = colors.length ? svg : svg.replace('<svg', '<svg fill="#000"'); // nothing written means black
+    return value.replace(data, btoa(complete.replace(/(fill|stroke)="([^"]+)"/g, (all, kind, color) => (color === 'none' ? all : `${kind}="${ink(plain(color))}"`))));
+  }
 
   /** Splits `a, b:is(c, d)` into `a` and `b:is(c, d)`. */
   function selectorsOf(text) {
@@ -65,8 +80,15 @@
     const area = change('background-color', darkArea);
     // A dark or strong button keeps its color, so the text on it stays as well.
     const staysAsItIs = area && alphaOf(area) > 0.5 && look(area).l < 0.6;
-    if (!staysAsItIs) for (const property of ['color', 'fill', 'stroke']) change(property, darkInk);
-    for (const property of LINES) change(property, darkLine);
+    if (!staysAsItIs) {
+      for (const property of ['color', 'fill', 'stroke']) change(property, darkInk);
+      for (const property of ['background-image', 'content']) {
+        const before = style.getPropertyValue(property);
+        const after = lightPicture(before);
+        if (after !== before) changes.push(`${property}: ${after}${style.getPropertyPriority(property) ? ' !important' : ''}`);
+      }
+    }
+    for (const property of LINES) change(property, FIELD.test(selectorText) ? darkEdge : darkLine);
     if (!changes.length) return null;
     const selectors = selectorsOf(selectorText).filter((one) => !LEAVE_ALONE.test(one));
     return selectors.length ? `@media screen { ${selectors.map(onlyInTheDark).join(', ')} { ${changes.join('; ')} } }` : null; // paper stays white

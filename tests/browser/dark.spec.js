@@ -1,8 +1,8 @@
 import '../../extension/lib/colors.js';
-import { SHEET, cellOf, expect, mark, pixel, test } from './fixtures.js';
+import { SHEET, cellOf, expect, mark, pixel, seen, test } from './fixtures.js';
 import { CELLS } from './google.js';
 
-const { ground, ink } = globalThis.darkSheetColors;
+const { apart, ground, ink, turned } = globalThis.darkSheetColors;
 const original = (one) => ({ cell: one.cell, text: one.text });
 const dark = (one) => ({ cell: ground(one.cell), text: ink(one.text, one.cell) });
 
@@ -74,7 +74,7 @@ test('the simple table that comes first has the same colors', async ({ open }) =
 
 test('the box for editing a cell keeps its real colors, so no wrong color can get into a file', async ({ open, set }) => {
   const page = await open();
-  const editor = () => page.evaluate(() => { const { color, backgroundColor, filter } = getComputedStyle(document.getElementById('waffle-rich-text-editor')); return { color, backgroundColor, turned: filter !== 'none' }; });
+  const editor = () => page.evaluate(() => { const { color, backgroundColor } = getComputedStyle(document.getElementById('waffle-rich-text-editor')); return { color, backgroundColor, turned: getComputedStyle(document.getElementById('frame')).filter !== 'none' }; });
   expect(await editor()).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: true });
   await set({ cells: false });
   await expect.poll(editor).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: false });
@@ -82,9 +82,42 @@ test('the box for editing a cell keeps its real colors, so no wrong color can ge
   await expect.poll(editor).toEqual({ color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', turned: false });
 });
 
+/** Opens the box for a cell with these colors, like Sheets does. Says what a person sees in it, and right behind its blue frame. */
+async function edit(page, cell, text) {
+  await page.evaluate((colors) => {
+    const editor = document.getElementById('waffle-rich-text-editor');
+    for (const one of [editor.parentElement, editor]) Object.assign(one.style, colors);
+    editor.textContent = '\u2588\u2588\u2588';
+    editor.style.font = '30px/40px Arial';
+    editor.style.width = editor.style.height = '100px';
+    editor.focus();
+  }, { backgroundColor: cell, color: text });
+  return { frame: await seen(page, 304, 340), cell: await seen(page, 380, 400), text: await seen(page, 330, 326) };
+}
+
+for (const [name, cell, text] of [['a white cell', '#ffffff', '#000000'], ['a pale green cell', '#b7e1cd', '#0b5c33'], ['a yellow cell', '#ffd966', '#000000'], ['a navy cell with white text', '#1c4587', '#ffffff'], ['a black cell', '#000000', '#ffffff'], ['a blue cell with white text', '#1155cc', '#ffffff']]) {
+  test(`${name} looks almost the same while somebody edits it, up to the frame`, async ({ open }) => {
+    const page = await open();
+    const box = await edit(page, cell, text);
+    expect(box.frame, 'no light edge').toBe(box.cell);
+    expect(apart(box.cell, ground(cell)), `the cell is ${box.cell}, painted it is ${ground(cell)}`).toBeLessThan(0.16);
+    expect(apart(box.text, ink(text, cell)), `the text is ${box.text}, painted it is ${ink(text, cell)}`).toBeLessThan(0.16);
+  });
+}
+
+test('the box for editing changes with every cell, and says nothing about the switch', async ({ open, set }) => {
+  const page = await open();
+  await edit(page, '#1c4587', '#ffffff');
+  expect((await edit(page, '#ffffff', '#000000')).cell).toBe(turned('#ffffff'));
+  expect((await edit(page, '#1c4587', '#ffffff')).cell).toBe('#1c4587');
+  await set({ on: false });
+  await expect.poll(() => mark(page)).toBe(null);
+  expect((await edit(page, '#ffffff', '#000000'))).toEqual({ frame: '#ffffff', cell: '#ffffff', text: '#000000' });
+});
+
 test('inside of the box for editing a cell, every style is exactly the one of Google', async ({ open, set }) => {
   const page = await open();
-  const styles = () => page.evaluate(() => [...document.querySelectorAll('#waffle-rich-text-editor, #waffle-rich-text-editor *, #closed-editor, #closed-editor *')].flatMap((element) => [null, '::before'].map((part) => {
+  const styles = () => page.evaluate(() => [...document.querySelectorAll('#frame, #frame *, #closed-editor, #closed-editor *')].flatMap((element) => [null, '::before'].map((part) => {
     const style = getComputedStyle(element, part);
     return Object.fromEntries([...style].filter((name) => !name.startsWith('--')).map((name) => [name, style.getPropertyValue(name)]));
   })));

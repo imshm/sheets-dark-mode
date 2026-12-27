@@ -12,6 +12,7 @@
     "look": "node tools/look.mjs",
     "audit:look": "node tools/audit.mjs",
     "promises": "node tools/promises.mjs",
+    "editing": "node tools/edit.mjs",
     "popup": "node tools/popup-look.mjs",
     "icons": "node tools/icons.mjs",
     "pictures": "node tools/pictures.mjs",
