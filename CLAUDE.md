@@ -10,6 +10,7 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 | --- | --- |
 | `extension/lib/colors.js` | All color decisions: `ground` for cells and pages, `ink` for text, `line`, `mark` for charts and small signs. No browser code |
 | `extension/paint.js` | Runs in the page (`"world": "MAIN"`) and changes the color of the canvas commands |
+| `extension/menus.js` | Runs in the page and puts a dark copy behind each of Google's style rules that has a fixed color |
 | `extension/page.js`, `page.css` | Decide if a file is dark, mark `<html>`, and give Google's color variables dark values |
 | `extension/lib/settings.js` | The settings and which addresses count as a file |
 | `extension/popup.*`, `background.js`, `_locales/` | The popup, the shortcut, files that are already open, and all texts |
@@ -22,12 +23,14 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - `pnpm test` (10 seconds). `pnpm test:unit` and `pnpm test:browser` alone
 - `pnpm palette` draws the colors of Sheets before and after. **Open the picture after every change in `colors.js`**
 - `pnpm look` photographs Google's public example files with the extension, `pnpm audit:look` lists places that are still light or hard to read, also in open menus. **Run both after a change in `page.css` or `paint.js`, and when somebody reports that Google changed something**
+- `pnpm paper` prints real files with and without the extension and compares the paper. It has to be exactly the same
 - `pnpm zip` makes `dist/sheets-dark-mode-<version>.zip`, `EXTENSION_DIR=dist/unpacked pnpm test:browser` tests what is really in it
 
 ## Rules
 
 - **Never change the file.** Sheets reads computed colors from the box in which a cell is edited (`.cell-input`) and saves them. So `color` and `background-color` stay as they are there, only a `filter` turns the picture around. Other dark modes damaged files this way.
-- **A text is never looked at.** `paint.js` gets the letters of `fillText` and only passes them on. No network, no other storage than the settings.
+- **A text is never looked at.** `paint.js` gets the letters of `fillText`, asks Chrome how wide they are and passes them on. No network, no other storage than the settings.
+- **Paper stays white, and only canvases on the page are changed.** Google paints for the printer in the browser, and it prepares pictures and drawings on canvases that are not on the page.
 - **If something cannot get dark, it stays light and readable.** Never light text on a light place.
 - A bug gets a failing test first, then the fix.
 - No new permission without the owner's yes.
@@ -39,6 +42,8 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - Google's menus take almost all colors from variables (`--gm3-sys-color-…`). Google has a dark set for them and a hidden class `docsDarkMode` since August 2026, a sign that its own dark mode will come. We set the variables ourselves and add the class, because it brings light icons that always fit Google's current picture file.
 - Sheets paints in this order: white areas, colored cells, lines, text. `paint.js` remembers which color lies where, so a text knows on which cell it stands.
 - Google paints again only when `document.documentElement.clientHeight` really changes. So `paintAgain` makes it one pixel lower for 300 ms. Charts are not painted again, they get a filter until then.
+- Most of Google's older windows (filter, print, statistics) have fixed colors. `menus.js` handles all of them at once: about 2,000 copies in 0.1 seconds. The copies stand directly behind their originals and use `:where()`, so the order and weight of Google's rules stay the same. Only what neither the variables nor this script can know stands in `page.css`.
+- After an update of the extension the old `page.js` keeps running in open files without a connection. It has to be quiet (`isCutOff`), or it fights with the new one.
 - Until the cells are painted, Sheets shows a simple table with its colors in a `<style>`. `darkPreview` gives it the same colors, or there would be a white flash.
 - Chrome loads a file only once per page, also when it stands in two groups of `content_scripts`. So `colors.js` is only in the group of the page.
 - Adding a class that is there already still wakes up a MutationObserver. Ask first, or it runs for ever.

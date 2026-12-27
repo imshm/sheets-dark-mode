@@ -79,8 +79,8 @@
     return Math.min(BRIGHTEST_CELL + 0.035 * yellow(h) * colored, kept + (turned - kept) * step * step * (3 - 2 * step));
   }
 
-  /** Pale colors need more strength to be seen on dark paper, strong ones would shine. */
-  const cellStrength = (c) => c * Math.max(0.85, 1.5 - 3.6 * c);
+  /** Pale colors need more strength to be seen on dark paper, strong ones would shine. What is almost grey becomes grey: Google's white is a little green in some places. */
+  const cellStrength = (c) => c * Math.max(0.85, 1.5 - 3.6 * c) * clamp((c - 0.004) / 0.006);
 
   /** How different two colors look: 0 is the same, 1 is black and white. Yellow on white is different, although both are light. */
   const distance = (one, two) => clamp(Math.hypot(one.l - two.l, 1.6 * (one.c * Math.cos(one.h) - two.c * Math.cos(two.h)), 1.6 * (one.c * Math.sin(one.h) - two.c * Math.sin(two.h))));

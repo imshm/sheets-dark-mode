@@ -41,6 +41,10 @@ test('grey stays grey', () => {
   }
 });
 
+test('the area beside the cells is grey, although Google paints it a little green', () => {
+  assert.ok(look(ground('#f8faf8')).c < 0.002, ground('#f8faf8'));
+});
+
 test('black and white text can be read on every cell color, at least as well as before or well enough', () => {
   for (const color of PALETTE) {
     for (const text of ['#000000', '#ffffff']) {

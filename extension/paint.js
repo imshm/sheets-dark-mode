@@ -88,7 +88,7 @@
   // ---------------------------------------------------------------- which canvas it is
 
   const CHART = '.waffle-objwrap-gvizchart';
-  const PAPER = '.waffle-printing-preview-pane, .printing-canvas-container';
+  const PAPER = '.waffle-printing-preview-pane, .printing-canvas, .printing-canvas-container, .docs-page';
   const kinds = new WeakMap();
   function kindOf(canvas) {
     if (!canvas.isConnected) return 'not on the page';

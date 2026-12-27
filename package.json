@@ -11,6 +11,7 @@
     "palette": "node tools/palette.mjs",
     "look": "node tools/look.mjs",
     "audit:look": "node tools/audit.mjs",
+    "paper": "node tools/paper.mjs",
     "icons": "node tools/icons.mjs",
     "pictures": "node tools/pictures.mjs",
     "zip": "node tools/pack.mjs"

@@ -22,7 +22,7 @@ YOUR COLORS STAY
 A red cell is still red and a yellow one is still yellow, only deeper. Text can be read on every color. Pictures are not changed.
 
 YOUR FILES STAY THE SAME
-Only what you see on your screen changes. Your files, and what other people see, stay as they are.
+Only what you see on your screen changes. Your files, printed pages and what other people see stay as they are.
 
 YOU CHOOSE
 • On and off with one click, or with a shortcut
