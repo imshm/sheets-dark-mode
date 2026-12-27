@@ -9,7 +9,7 @@ export const press = (keys) => async (page) => { await page.keyboard.press(keys)
 export const type = (text) => async (page) => { await page.keyboard.type(text); await wait(page, 900); };
 export const point = (x, y, button = 'left', clickCount = 1) => async (page) => { await page.mouse.click(x, y, { button, clickCount }); await wait(page, 600); };
 const over = (x, y) => async (page) => { await page.mouse.move(x - 3, y); await page.mouse.move(x, y, { steps: 4 }); await wait(page, 1100); };
-const tab = async (page) => { await page.locator('.docs-sheet-active-tab').click({ button: 'right' }); await wait(page, 500); };
+export const tab = async (page) => { await page.locator('.docs-sheet-active-tab').click({ button: 'right' }); await wait(page, 500); };
 
 const menu = (name) => async (page) => { await page.locator('#docs-menubar .menu-button', { hasText: new RegExp(`^${name}$`) }).click({ force: true }); await wait(page, 350); };
 const item = (text) => async (page) => { await page.locator('.goog-menuitem:visible', { hasText: text }).last().click({ force: true }); await wait(page, 700); };

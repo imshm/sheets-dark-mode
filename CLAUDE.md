@@ -25,7 +25,7 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - `pnpm look` photographs Google's public example files with the extension
 - `pnpm audit:look` opens every menu, window and panel in `tools/scenes.mjs` and lists what is still light or gone. It compares the dark picture with the original: what a person can see there has to be seen here too. With `SHEET=<address>` or `DOC=<address>` it does that in our own test files, where one may edit (one minute each). **Run it after a change in `page.css`, `menus.js` or `paint.js`, and when somebody reports that Google changed something. Look at the pictures too**
 - `pnpm promises` checks our promises on real files, with and without the extension: the paper in both ways of printing, and every style in the box for editing a cell. **Run it before every release**
-- `SHEET=<address> DOC=<address> pnpm pictures` makes the pictures for the store, `pnpm popup` photographs the popup in every language
+- `SHEET=<address> DOC=<address> pnpm pictures` makes the pictures for the store. `node tools/fill.mjs` with the same two addresses fills our test files with the examples first. `pnpm popup` photographs the popup in every language
 - `SHEET=<address> DOC=<address> pnpm editing` really works in our own test files, with and without the extension, and compares what Google has saved, what is copied and a downloaded chart. **Run it before every release and after every change near the box for editing a cell**
 - `pnpm zip` makes `dist/sheets-dark-mode-<version>.zip`, `EXTENSION_DIR=dist/unpacked pnpm test:browser` tests what is really in it
 

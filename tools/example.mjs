@@ -14,20 +14,35 @@ const ROWS = [
   ['Bathroom tiles', 'Ben', 'Mar 15', 980, 1105, 'Late'],
   ['Solar panels', 'Chen', 'Apr 8', 5200, 2600, 'In work'],
   ['Front door', 'Dina', 'Apr 22', 640, 0, 'Planned'],
+  ['Smoke alarms', 'Asha', 'May 4', 90, 72, 'Done'],
+  ['New carpet', 'Ben', 'May 18', 1250, 1490, 'Late'],
+  ['Attic window', 'Chen', 'Jun 8', 870, 420, 'In work'],
+  ['Water pipes', 'Dina', 'Jul 1', 2300, 1900, 'Done'],
+  ['Garden shed', 'Asha', 'Aug 15', 1800, 0, 'Planned'],
 ];
+const total = (column) => money(ROWS.reduce((sum, row) => sum + row[column], 0));
 
-export const SHEET_HTML = `<table>
-<tr>${cell('House plan 2027', 'font-size:16pt;font-weight:bold;color:#1c4587;')}</tr>
-<tr>${['Task', 'Who', 'Until', 'Planned', 'Spent', 'State'].map((text) => cell(text, HEAD)).join('')}</tr>
-${ROWS.map(([task, who, until, planned, spent, state], index) => `<tr>${[task, who, until].map((text) => cell(text, index % 2 ? 'background-color:#f3f3f3;' : '')).join('')}${cell(money(planned), `text-align:right;${index % 2 ? 'background-color:#f3f3f3;' : ''}`)}${cell(money(spent), `text-align:right;${spent > planned ? 'color:#cc0000;font-weight:bold;' : spent ? 'color:#38761d;' : 'color:#999999;'}${index % 2 ? 'background-color:#f3f3f3;' : ''}`)}${cell(state, `text-align:center;${STATE[state]}`)}</tr>`).join('\n')}
-<tr>${cell('Total', 'background-color:#fff2cc;font-weight:bold;')}${cell('', 'background-color:#fff2cc;')}${cell('', 'background-color:#fff2cc;')}${cell(money(ROWS.reduce((sum, row) => sum + row[3], 0)), 'background-color:#fff2cc;font-weight:bold;text-align:right;')}${cell(money(ROWS.reduce((sum, row) => sum + row[4], 0)), 'background-color:#fff2cc;font-weight:bold;text-align:right;')}${cell('', 'background-color:#fff2cc;')}</tr>
-</table>`;
+const table = (rows) => `<table>${rows.map((cells) => `<tr>${cells.join('')}</tr>`).join('\n')}</table>`;
+const PLAN = [
+  [cell('House plan 2027', 'font-size:16pt;font-weight:bold;color:#1c4587;')],
+  ['Task', 'Who', 'Until', 'Planned', 'Spent', 'State'].map((text) => cell(text, HEAD)),
+  ...ROWS.map(([task, who, until, planned, spent, state], index) => {
+    const stripe = index % 2 ? 'background-color:#f3f3f3;' : '';
+    const spentStyle = spent > planned ? 'color:#cc0000;font-weight:bold;' : spent ? 'color:#38761d;' : 'color:#999999;';
+    return [...[task, who, until].map((text) => cell(text, stripe)), cell(money(planned), `text-align:right;${stripe}`), cell(money(spent), `text-align:right;${spentStyle}${stripe}`), cell(state, `text-align:center;${STATE[state]}`)];
+  }),
+];
+const SUM = ['Total', '', '', total(3), total(4), ''].map((text, index) => cell(text, `background-color:#fff2cc;font-weight:bold;${index > 2 ? 'text-align:right;' : ''}`));
+export const SHEET_HTML = table([...PLAN, SUM]);
+/** The three columns for the chart. */
+export const FOR_THE_CHART_HTML = table(PLAN.slice(1).map((cells) => [cells[0], cells[3], cells[4]]));
+export const FIRST_TO_LAST = [3, PLAN.length];
 
 export const DOC_HTML = `<h1 style="color:#1c4587">A week in the mountains</h1>
 <p>We leave on <b>Friday evening</b> and come back a week later. The hut has six beds, a small kitchen and <a href="https://example.com">a map of all paths</a>.</p>
 <h2 style="color:#38761d">What to bring</h2>
 <ul><li>Warm clothes, also in summer</li><li><span style="background-color:#ffff00">Rain jackets, the forecast is not good</span></li><li>Something to read</li></ul>
-<table style="border-collapse:collapse"><tr>${['Day', 'Path', 'Hours'].map((text) => cell(text, `border:1px solid #000000;${HEAD}`)).join('')}</tr>
+<table style="border-collapse:collapse"><colgroup><col width="120"><col width="300"><col width="90"></colgroup><tr>${['Day', 'Path', 'Hours'].map((text) => cell(text, `border:1px solid #000000;${HEAD}`)).join('')}</tr>
 <tr>${cell('Saturday', 'border:1px solid #000000;')}${cell('Around the lake', 'border:1px solid #000000;')}${cell('3', 'border:1px solid #000000;background-color:#d9ead3;')}</tr>
 <tr>${cell('Sunday', 'border:1px solid #000000;')}${cell('To the old tower', 'border:1px solid #000000;')}${cell('5', 'border:1px solid #000000;background-color:#fff2cc;')}</tr>
 <tr>${cell('Monday', 'border:1px solid #000000;')}${cell('Over the ridge, only when it is dry', 'border:1px solid #000000;')}${cell('8', 'border:1px solid #000000;background-color:#f4cccc;')}</tr></table>
