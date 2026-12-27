@@ -37,6 +37,21 @@ test('the settings are shown at once, also when the file behind the popup is bus
   await expect.poll(() => mark(file)).toBe(null);
 });
 
+test('a busy file: what the address alone says is right from the start', async ({ context, open, set, worker }) => {
+  await set({ document: false });
+  const file = await open('https://docs.google.com/document/d/abc/edit');
+  await context.addInitScript(() => { if (globalThis.chrome?.tabs) chrome.tabs.sendMessage = () => new Promise(() => {}); });
+  const popup = await openPopup(context, worker, file);
+  await expect(popup.getByRole('status')).toContainText('switched off for this program', { timeout: 700 });
+  expect(await popup.evaluate(() => document.body.className)).not.toContain('dark');
+});
+
+test('a screen reader hears which language the texts really have', async ({ context, worker }) => {
+  const popup = await openPopup(context, worker);
+  await expect(popup.getByRole('switch')).toBeVisible();
+  expect(await popup.evaluate(() => [document.documentElement.lang, chrome.i18n.getMessage('language')])).toEqual(['en', 'en']);
+});
+
 test('nobody can click before the settings are there', async ({ context, worker }) => {
   await context.addInitScript(() => { if (globalThis.chrome?.storage) { const { local } = chrome.storage; const get = local.get.bind(local); local.get = async (...given) => { await new Promise((done) => { setTimeout(done, 400); }); return get(...given); }; } });
   const popup = await openPopup(context, worker);

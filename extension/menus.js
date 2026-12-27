@@ -1,7 +1,7 @@
 // Most colors of Google's menus are variables, page.css gives those dark values. But some rules have a color written directly in them.
 // This script puts a dark copy right behind each of these rules. There it counts exactly when the original counts, and only in dark mode.
 (() => {
-  const { ground, ink, line, look } = globalThis.darkSheetColors;
+  const { as, ground, ink, line, look } = globalThis.darkSheetColors;
   const MARK = 'data-dark-mode-for-sheets'; // set by page.js, also used in page.css and paint.js
   const DONE = Symbol.for('dark-mode-for-sheets menus');
   if (window[DONE]) return;
@@ -13,7 +13,7 @@
   // from inside, but Sheets does not read its colors.
   const NOT_IN_A_CELL = ':where(:not(.input-box, .input-box *, .cell-input:not(#t-formula-bar-input *), .cell-input:not(#t-formula-bar-input *) *))';
   // Color palettes, the slide show, paper, the first simple table (paint.js does that), what Google already made dark, and signs that lie on the cells
-  const LEAVE_ALONE = /cell-input|rich-text|palette(?!-label)|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|column-menu-button|overflow-menu-material|\.ritz|dark|^html|^:root|::selection/i;
+  const LEAVE_ALONE = /cell-input|rich-text|palette(?!-label)|swatch|punch-viewer|printing-canvas|sketchy|cursor-caret|column-menu-button|overflow-menu-material|\.ritz(?![\w-])|dark|^html|^:root|::selection/i;
   const FIELD = /input|textarea|select|radio|checkbox|button/i;
   const OTHER_MEDIA = /print|prefers-color-scheme|forced-colors|high-contrast/;
   const LINES = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color'];
@@ -39,6 +39,8 @@
   };
   const darkInk = (color) => (look(color).l < 0.62 ? ink(color) : color);
   const darkLine = (color) => { const { l, c } = look(color); return l >= 0.6 || c < 0.04 ? line(color) : color; };
+  /** The main button of a window is dark with white text in Google's colors, page.css makes it light with dark text. Under the mouse and when it is chosen, it gets a little lighter in both. */
+  const mainButton = (color) => as(color, Math.min(0.93, 0.79 + 0.5 * (look(color).l - 0.46)));
   /** The edge of an input field says where one can write. It has to be seen also in a window, and windows are a little lighter than the page. */
   const darkEdge = (color) => { const { l, c } = look(color); return l > 0.7 && l < 0.95 && c < 0.04 && alphaOf(color) === 1 ? '#5f6368' : darkLine(color); };
 
@@ -51,6 +53,21 @@
     if (colors.some((color) => !plain(color) || look(plain(color)).l > 0.65)) return value;
     const complete = colors.length ? svg : svg.replace('<svg', '<svg fill="#000"'); // nothing written means black
     return value.replace(data, btoa(complete.replace(/(fill|stroke)="([^"]+)"/g, (all, kind, color) => (color === 'none' ? all : `${kind}="${ink(plain(color))}"`))));
+  }
+
+  /** Google's picture files with all icons: beside the grey and the blue one lies a light one for Google's own dark mode, with every icon at the same place. */
+  const lightIcons = (value) => value.replace(/(material_common_sprite\d+)_(?:(?:gm3_)?grey_(?:medium|dark)|blue)\.svg/, '$1_dark_osv.svg');
+  const DARK_ICON = /goog-toolbar-button-checked|listpreset/; // a chosen button is light blue in the dark, and the samples of lists are turned around by Google itself
+  /** Picture files that have no light version. A filter turns them around. */
+  const TURN_AROUND = /dimension-(?:un)?highlighted\.png/;
+
+  /** A light gradient behind a text gets dark. A strong one has white text, that stays. The fields of a color picker and progress bars are no background. */
+  const NO_BACKGROUND = /picker|hue|saturation|opacity|progress/i;
+  function darkGradient(value) {
+    if (!value.includes('gradient(') || value.includes('var(')) return value;
+    const COLOR = /rgba?\([^()]+\)|#[\da-f]{3,8}\b|\bwhite\b/gi;
+    const all = (value.match(COLOR) ?? []).map(plain);
+    return all.length && all.every((color) => color && look(color).l >= 0.75) ? value.replace(COLOR, (color) => ground(plain(color))) : value;
   }
 
   /** Splits `a, b:is(c, d)` into `a` and `b:is(c, d)`. */
@@ -85,14 +102,17 @@
       if (after !== before) write(property, name ? `var(${name}, ${after})` : after, from);
       return before;
     };
-    const area = change('background-color', darkArea);
+    const isMainButton = /--gm3-sys-color-on-primary\b/.test(style.getPropertyValue('color'));
+    const area = change('background-color', isMainButton ? mainButton : darkArea);
     // A dark or strong button keeps its color, so the text on it stays as well.
     const staysAsItIs = area && alphaOf(area) > 0.5 && look(area).l < 0.6;
     if (!staysAsItIs) {
       for (const property of ['color', 'fill', 'stroke']) change(property, darkInk);
       for (const property of ['background-image', 'content']) {
         const before = style.getPropertyValue(property);
-        const after = lightPicture(before);
+        if (TURN_AROUND.test(before)) write('filter', 'invert(0.72) hue-rotate(180deg)', property);
+        let after = DARK_ICON.test(selectorText) ? before : lightIcons(lightPicture(before));
+        if (!NO_BACKGROUND.test(selectorText)) after = darkGradient(after);
         if (after !== before) write(property, after);
       }
     }

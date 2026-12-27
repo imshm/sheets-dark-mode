@@ -40,12 +40,17 @@ test('after an update, a file that stayed open can still be switched off and on 
   const next = manager;
   await expect.poll(() => next.evaluate(async (address) => { const tab = (await chrome.tabs.query({})).find(({ url }) => url === address); return chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null); }, SHEET)).toBe('spreadsheets');
   const state = async () => ({ mark: await mark(page), googlesClass: await page.evaluate(() => document.body.classList.contains('docsDarkMode')), cell: (await cellOf(page, CELLS[0])).cell });
+  // Somebody copies a text out of a window. The old script still hears that, but it cannot make the page dark again. So it has to do nothing.
+  const dark = { mark: 'menus cells', googlesClass: true, cell: globalThis.darkSheetColors.ground('#ffffff') };
+  await page.evaluate(() => { getSelection().selectAllChildren(document.querySelector('.panel')); document.querySelector('.panel').dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true })); });
+  await page.waitForTimeout(400);
+  expect(await state()).toEqual(dark);
   await next.evaluate(() => chrome.storage.local.set({ on: false }));
   await expect.poll(state).toEqual({ mark: null, googlesClass: false, cell: '#ffffff' });
   await page.waitForTimeout(500);
   expect(await state()).toEqual({ mark: null, googlesClass: false, cell: '#ffffff' });
   await next.evaluate(() => chrome.storage.local.set({ on: true }));
-  await expect.poll(state).toEqual({ mark: 'menus cells', googlesClass: true, cell: globalThis.darkSheetColors.ground('#ffffff') });
+  await expect.poll(state).toEqual(dark);
   expect(page.errors).toEqual([]);
 });
 

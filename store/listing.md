@@ -17,6 +17,7 @@ WHAT GETS DARK
 • Menus, dialogs and tabs in all three programs
 • The cells in Sheets and the pages in Docs
 • Slides keep their own colors, only the menus around them get dark
+• A few separate windows, like Share and Help, stay light
 
 YOUR COLORS STAY
 A red cell is still red and a yellow one is still yellow, only deeper. Text stays easy to read. Pictures are not changed.
@@ -31,12 +32,12 @@ YOU CHOOSE
 • For Sheets, Docs and Slides one by one
 
 PRIVATE
-No account, no tracking, no advertising, no server. Chrome says that this extension can "read and change your data on docs.google.com", because it has to work on these pages. It needs only colors and places. Nothing from your files is stored or sent, only your settings are saved in your browser. Everybody can check the code: https://github.com/imshm/sheets-dark-mode
+No account, no tracking, no advertising, no server. Chrome says that this extension can "read and change your data on docs.google.com", because it has to work on these pages. It needs only colors, places and how wide a text is. Nothing from your files is stored or sent, only your settings are saved in your browser. Everybody can check the code: https://github.com/imshm/sheets-dark-mode
 
 QUESTIONS AND IDEAS
 contact@imshyam.in
 
-Google Sheets, Google Docs and Google Slides are trademarks of Google LLC. This extension is not made or endorsed by Google.
+Google Sheets, Google Docs and Google Slides are trademarks of Google LLC. Use of these trademarks is subject to Google Permissions. This extension is not made or endorsed by Google.
 ```
 
 **Category:** Tools

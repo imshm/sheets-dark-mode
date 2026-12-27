@@ -15,6 +15,7 @@ Sheets, Docs और Slides डार्क मोड में, सेल और
 • तीनों ऐप के मेन्यू, डायलॉग और टैब
 • Sheets के सेल और Docs के पेज
 • स्लाइड के अपने रंग वैसे ही रहते हैं, सिर्फ़ उनके आस-पास के मेन्यू डार्क होते हैं
+• कुछ अलग विंडो, जैसे “शेयर करें” और “सहायता”, सफ़ेद ही रहती हैं
 
 आपके रंग बने रहते हैं
 लाल सेल लाल ही रहता है और पीला सेल पीला ही, बस रंग गहरा हो जाता है। टेक्स्ट आसानी से पढ़ा जा सकता है। तस्वीरें नहीं बदलतीं।
@@ -29,12 +30,12 @@ Sheets, Docs और Slides डार्क मोड में, सेल और
 • Sheets, Docs और Slides के लिए अलग-अलग
 
 निजता
-न अकाउंट, न ट्रैकिंग, न विज्ञापन, न सर्वर। Chrome बताता है कि यह एक्सटेंशन “docs.google.com पर मौजूद आपका डेटा पढ़ और बदल सकता है”, क्योंकि इसे इन्हीं पेजों पर काम करना होता है। इसे सिर्फ़ यह जानना होता है कि कौनसा रंग कहां है। आपकी फ़ाइलों से कुछ भी न सेव होता है, न कहीं भेजा जाता है। सिर्फ़ आपकी सेटिंग आपके ब्राउज़र में सेव होती हैं। इसका कोड कोई भी देख सकता है: https://github.com/imshm/sheets-dark-mode
+न अकाउंट, न ट्रैकिंग, न विज्ञापन, न सर्वर। Chrome बताता है कि यह एक्सटेंशन “docs.google.com पर मौजूद आपका डेटा पढ़ और बदल सकता है”, क्योंकि इसे इन्हीं पेजों पर काम करना होता है। इसे सिर्फ़ यह जानना होता है कि कौनसा रंग कहां है और टेक्स्ट कितना चौड़ा है। आपकी फ़ाइलों से कुछ भी न सेव होता है, न कहीं भेजा जाता है। सिर्फ़ आपकी सेटिंग आपके ब्राउज़र में सेव होती हैं। इसका कोड कोई भी देख सकता है: https://github.com/imshm/sheets-dark-mode
 
 सवाल और सुझाव
 contact@imshyam.in
 
-Google Sheets, Google Docs और Google Slides, Google LLC के ट्रेडमार्क हैं। इस एक्सटेंशन को न तो Google ने बनाया है, न ही वह इसका समर्थन करता है।
+Google Sheets, Google Docs और Google Slides, Google LLC के ट्रेडमार्क हैं। इन ट्रेडमार्क के इस्तेमाल पर Google Permissions की शर्तें लागू होती हैं। इस एक्सटेंशन को न तो Google ने बनाया है, न ही वह इसका समर्थन करता है।
 ```
 
 ## Spanish (`es`)
@@ -49,6 +50,7 @@ QUÉ SE OSCURECE
 • Los menús, los cuadros de diálogo y las pestañas de los tres programas
 • Las celdas de Sheets y las páginas de Docs
 • Las diapositivas de Slides conservan sus colores, solo se oscurecen los menús de alrededor
+• Algunas ventanas aparte, como Compartir y Ayuda, siguen siendo claras
 
 TUS COLORES SE MANTIENEN
 Una celda roja sigue siendo roja y una amarilla sigue siendo amarilla, solo que en un tono más oscuro. El texto se sigue leyendo bien. Las imágenes no cambian.
@@ -63,12 +65,12 @@ TÚ ELIGES
 • En Sheets, Docs y Slides por separado
 
 PRIVACIDAD
-Sin cuenta, sin rastreo, sin publicidad y sin servidor. Chrome indica que esta extensión puede “Leer y modificar tus datos en docs.google.com”, porque tiene que funcionar en esas páginas. Solo necesita saber los colores y dónde está cada cosa. No se guarda ni se envía nada de tus archivos. Lo único que se guarda es tu configuración, en tu navegador. Cualquiera puede revisar el código: https://github.com/imshm/sheets-dark-mode
+Sin cuenta, sin rastreo, sin publicidad y sin servidor. Chrome indica que esta extensión puede “Leer y modificar tus datos en docs.google.com”, porque tiene que funcionar en esas páginas. Solo necesita saber los colores, dónde está cada cosa y lo ancho que es cada texto. No se guarda ni se envía nada de tus archivos. Lo único que se guarda es tu configuración, en tu navegador. Cualquiera puede revisar el código: https://github.com/imshm/sheets-dark-mode
 
 PREGUNTAS E IDEAS
 contact@imshyam.in
 
-Google Sheets, Google Docs y Google Slides son marcas comerciales de Google LLC. Esta extensión no está hecha ni respaldada por Google.
+Google Sheets, Google Docs y Google Slides son marcas comerciales de Google LLC. El uso de estas marcas está sujeto a las Google Permissions. Esta extensión no está hecha ni respaldada por Google.
 ```
 
 ## Portuguese (Brazil) (`pt_BR`)
@@ -83,6 +85,7 @@ O QUE FICA ESCURO
 • Menus, caixas de diálogo e guias nos três programas
 • As células no Planilhas e as páginas no Docs
 • No Slides, os slides mantêm as próprias cores e só os menus em volta ficam escuros
+• Algumas janelas à parte, como Compartilhar e Ajuda, continuam claras
 
 SUAS CORES CONTINUAM LÁ
 Uma célula vermelha continua vermelha e uma amarela continua amarela, só que em um tom mais escuro. O texto continua fácil de ler. As imagens não mudam.
@@ -97,12 +100,12 @@ VOCÊ ESCOLHE
 • No Planilhas, no Docs e no Slides, separadamente
 
 PRIVACIDADE
-Sem conta, sem rastreamento, sem anúncios, sem servidor. O Chrome avisa que esta extensão pode “Ler e alterar seus dados em docs.google.com”, porque ela precisa funcionar nessas páginas. Ela só precisa saber as cores e onde cada coisa está. Nada dos seus arquivos é armazenado nem enviado. Só as suas configurações ficam salvas no seu navegador. Qualquer pessoa pode conferir o código: https://github.com/imshm/sheets-dark-mode
+Sem conta, sem rastreamento, sem anúncios, sem servidor. O Chrome avisa que esta extensão pode “Ler e alterar seus dados em docs.google.com”, porque ela precisa funcionar nessas páginas. Ela só precisa saber as cores, onde cada coisa está e a largura de cada texto. Nada dos seus arquivos é armazenado nem enviado. Só as suas configurações ficam salvas no seu navegador. Qualquer pessoa pode conferir o código: https://github.com/imshm/sheets-dark-mode
 
 DÚVIDAS E IDEIAS
 contact@imshyam.in
 
-Google Planilhas, Google Docs e Google Slides são marcas comerciais da Google LLC. Esta extensão não foi criada nem é endossada pelo Google.
+Google Planilhas, Google Docs e Google Slides são marcas comerciais da Google LLC. O uso dessas marcas está sujeito às Google Permissions. Esta extensão não foi criada nem é endossada pelo Google.
 ```
 
 ## German (`de`)
@@ -117,6 +120,7 @@ WAS DUNKEL WIRD
 • Menüs, Dialogfelder und Tabs in allen drei Programmen
 • Die Zellen in Sheets und die Seiten in Docs
 • Folien in Slides behalten ihre eigenen Farben, nur die Menüs drumherum werden dunkel
+• Einige eigene Fenster, zum Beispiel Freigeben und Hilfe, bleiben hell
 
 DEINE FARBEN BLEIBEN
 Eine rote Zelle bleibt rot und eine gelbe bleibt gelb, nur dunkler. Text bleibt gut lesbar. Bilder werden nicht verändert.
@@ -131,12 +135,12 @@ DU ENTSCHEIDEST
 • Für Sheets, Docs und Slides einzeln
 
 PRIVAT
-Kein Konto, kein Tracking, keine Werbung, kein Server. Chrome zeigt den Hinweis „Eigene Daten auf docs.google.com lesen und ändern“, weil die Erweiterung auf diesen Seiten arbeiten muss. Sie braucht nur Farben und Positionen. Aus deinen Dateien wird nichts gespeichert oder gesendet, nur deine Einstellungen werden in deinem Browser gespeichert. Jeder kann den Code prüfen: https://github.com/imshm/sheets-dark-mode
+Kein Konto, kein Tracking, keine Werbung, kein Server. Chrome zeigt den Hinweis „Eigene Daten auf docs.google.com lesen und ändern“, weil die Erweiterung auf diesen Seiten arbeiten muss. Sie braucht nur Farben, Positionen und die Breite von Texten. Aus deinen Dateien wird nichts gespeichert oder gesendet, nur deine Einstellungen werden in deinem Browser gespeichert. Jeder kann den Code prüfen: https://github.com/imshm/sheets-dark-mode
 
 FRAGEN UND IDEEN
 contact@imshyam.in
 
-Google Sheets, Google Docs und Google Slides sind Marken von Google LLC. Diese Erweiterung wurde von Google weder entwickelt noch empfohlen.
+Google Sheets, Google Docs und Google Slides sind Marken von Google LLC. Die Nutzung dieser Marken unterliegt den Google Permissions. Diese Erweiterung wurde von Google weder entwickelt noch empfohlen.
 ```
 
 ## French (`fr`)
@@ -151,6 +155,7 @@ CE QUI DEVIENT SOMBRE
 • Les menus, les boîtes de dialogue et les onglets dans les trois applications
 • Les cellules dans Sheets et les pages dans Docs
 • Les diapositives de Slides gardent leurs couleurs, seuls les menus autour deviennent sombres
+• Quelques fenêtres à part, comme Partager et Aide, restent claires
 
 VOS COULEURS RESTENT
 Une cellule rouge reste rouge, une cellule jaune reste jaune, en plus foncé. Le texte reste facile à lire. Les images ne changent pas.
@@ -165,10 +170,10 @@ VOUS CHOISISSEZ
 • Séparément pour Sheets, Docs et Slides
 
 VIE PRIVÉE
-Pas de compte, pas de suivi, pas de publicité, pas de serveur. Pour cette extension, Chrome affiche « Lire et modifier vos données sur docs.google.com », car elle doit fonctionner sur ces pages. Elle a seulement besoin des couleurs et de la position des éléments. Rien de ce que contiennent vos fichiers n’est conservé ni envoyé, seuls vos réglages sont enregistrés dans votre navigateur. Tout le monde peut vérifier le code : https://github.com/imshm/sheets-dark-mode
+Pas de compte, pas de suivi, pas de publicité, pas de serveur. Pour cette extension, Chrome affiche « Lire et modifier vos données sur docs.google.com », car elle doit fonctionner sur ces pages. Elle a seulement besoin des couleurs, de la position des éléments et de la largeur des textes. Rien de ce que contiennent vos fichiers n’est conservé ni envoyé, seuls vos réglages sont enregistrés dans votre navigateur. Tout le monde peut vérifier le code : https://github.com/imshm/sheets-dark-mode
 
 QUESTIONS ET IDÉES
 contact@imshyam.in
 
-Google Sheets, Google Docs et Google Slides sont des marques de Google LLC. Cette extension n’est ni créée ni approuvée par Google.
+Google Sheets, Google Docs et Google Slides sont des marques de Google LLC. L’utilisation de ces marques est soumise aux Google Permissions. Cette extension n’est ni créée ni approuvée par Google.
 ```

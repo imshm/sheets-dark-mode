@@ -158,6 +158,9 @@
     return cell.before.l < (cell.before.c < 0.06 ? 0.7 : 0.45) ? ink(color) : cell.css;
   };
 
+  /** The color of a line in a chart: the grid is grey and gets quiet, a line with a color says something, like a bar. */
+  const chartLine = (color) => ((typeof color === 'string' ? cellOf(color)?.before.c : 0) >= 0.06 ? mark(color) : line(color));
+
   /** The color of a small sign on a cell, like a checkbox. */
   const sign = (color, under) => {
     const cell = typeof color === 'string' ? cellOf(color) : null;
@@ -187,6 +190,14 @@
     return far(turned) < far((color) => color) && contrast(turned(text), turned(cell)) >= Math.min(3, contrast(text, cell));
   });
 
+  /** The same color, as light as this: 0 is black, 1 is white. */
+  const as = (color, lightness) => {
+    const rgba = parse(color);
+    if (!rgba) return color;
+    const { c, h } = toOklch(rgba);
+    return toCss(lightness, c, h, rgba[3]);
+  };
+
   /** What a color looks like, with the hue in degrees. */
   const look = (color) => {
     const rgba = parse(color);
@@ -194,5 +205,5 @@
     return { l, c, h: ((h * 180) / Math.PI + 360) % 360, a: c * Math.cos(h), b: c * Math.sin(h), y: brightness(color) };
   };
 
-  globalThis.darkSheetColors = { ground, ink, line, mark, sign, apart, contrast, turned, canBeTurned, look, remembered: () => memory.size };
+  globalThis.darkSheetColors = { ground, ink, line, mark, chartLine, sign, apart, contrast, turned, canBeTurned, as, look, remembered: () => memory.size };
 })();

@@ -63,7 +63,10 @@ function findPlaces() {
   return found;
 }
 
-/** Runs in an empty page: what can be seen in the original has to be seen in the dark. Compares how far the darkest and the lightest point of a place lie apart. */
+/**
+ * Runs in an empty page: what can be seen in the original has to be seen in the dark. Compares how far the darkest and the lightest point lie apart,
+ * once for every place that the page has named, and once for small squares over the whole picture. The squares find what the page does not name.
+ */
 async function findLost([dark, original, places]) {
   const [ours, theirs] = await Promise.all([dark, original].map(async (picture) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${picture}`)).blob());
@@ -80,8 +83,39 @@ async function findLost([dark, original, places]) {
     return seen[seen.length - 1 - few] - seen[few];
   };
   // 0.3 is about what a text needs: three times as light as what is behind it. For a sign or an edge half of that is enough.
-  return places.map(([place, name, isText]) => [isText ? 'weak text' : 'gone', place, name, range(theirs, place), range(ours, place)])
+  const named = places.map(([place, name, isText]) => [isText ? 'weak text' : 'gone', place, name, range(theirs, place), range(ours, place)])
     .filter(([kind, , , before, after]) => before >= 0.12 && after < (kind === 'gone' ? 0.45 : 0.6) * before && after < (kind === 'gone' ? 0.14 : 0.3));
+  const SQUARE = 12;
+  const squares = [];
+  const middle = ({ data, width: row }, x, y) => { let sum = 0; for (let j = 0; j < SQUARE; j += 3) for (let i = 0; i < SQUARE; i += 3) { const at = 4 * ((y + j) * row + x + i); sum += Math.cbrt(0.2126 * linear[data[at]] + 0.7152 * linear[data[at + 1]] + 0.0722 * linear[data[at + 2]]); } return sum / 16; };
+  for (let y = 0; y + SQUARE <= ours.height; y += SQUARE) {
+    for (let x = 0; x + SQUARE <= ours.width; x += SQUARE) {
+      const before = range(theirs, [x, y, SQUARE, SQUARE]);
+      const after = range(ours, [x, y, SQUARE, SQUARE]);
+      if (before >= 0.25 && after < 0.1) squares.push(['gone', x + SQUARE / 2, y + SQUARE / 2, before, after]);
+      else if (middle(ours, x, y) > 0.8) squares.push(['shines', x + SQUARE / 2, y + SQUARE / 2, middle(theirs, x, y), middle(ours, x, y)]);
+    }
+  }
+  return { named, squares };
+}
+
+/** Runs in the page: what stands at these squares? What has to be light or is only a sample is left out, and big areas: a square on the edge between two of them says nothing. */
+function nameSquares([squares, ourColors]) {
+  const RIGHT = '#pages, #canvas-container, .punch-masters, #punch-masterstitlebar, .punch-mastersfilmstrip-container, .punch-filmstrip-scroll, [class*="thumbnail" i], [class*="colorpalette"], [class*="color-picker"], [class*="ColorPicker"], [class*="colorswatch"], [class*="presence-plus"], .docs-branding-icon, .goog-toolbar-button-checked, .waffle-charteditor-recommendation-option, .docs-charts-editor-charttype-option, .waffle-banding-sidebar, .waffle-conditionalformat-default-menu, .waffle-conditionalformat-format-button, .docs-butterbar-container, [class*="tooltip" i], .ita-hwt-canvas, #docs-save-indicator, .docs-sheet-container-bar, #gb';
+  return squares.map(([kind, x, y, before, after]) => {
+    const element = document.elementFromPoint(x, y);
+    if (!element || element.closest(RIGHT)) return null;
+    const box = element.getBoundingClientRect();
+    if (kind === 'gone' && box.width > 400 && box.height > 100 && element.tagName !== 'CANVAS') return null;
+    const names = [];
+    let isOurs = false;
+    for (let e = element, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i += 1) {
+      isOurs ||= ourColors.includes(getComputedStyle(e).backgroundColor) && !/19, 19, 20|27, 27, 27|30, 31, 32/.test(getComputedStyle(e).backgroundColor);
+      if (i < 3) names.push(`${e.tagName.toLowerCase()}${e.id && !/^[:\d]|:/.test(e.id) ? `#${e.id}` : ''}${String(e.className?.baseVal ?? e.className ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((one) => `.${one}`).join('')}`);
+    }
+    if (kind === 'shines' && isOurs) return null; // a light button of the dark set
+    return [kind, `${Math.round(x)},${Math.round(y)}`, names.join(' < '), before, after];
+  }).filter(Boolean);
 }
 
 const own = { spreadsheets: process.env.SHEET, document: process.env.DOC, presentation: process.env.SLIDES };
@@ -103,7 +137,11 @@ async function work({ address, name, program, part, scenes }) {
   await page.bringToFront();
   page.setDefaultTimeout(2500);
   page.on('pageerror', (error) => problems.push(`${name}: ERROR IN THE PAGE ${error.message.slice(0, 160)}`));
-  const add = (kind, color, element, where) => { const key = `${name.padEnd(8)} ${kind.padEnd(10)} ${color.padEnd(24)} ${element}`; if (!seen.has(key)) seen.set(key, where); };
+  const add = (kind, color, element, where) => {
+    const key = `${name.padEnd(8)} ${kind.padEnd(10)} ${element}`;
+    if (!seen.has(key)) seen.set(key, { color, where, times: 0 });
+    seen.get(key).times += 1;
+  };
   const photo = async (file) => (await page.screenshot({ path: path.join(out, file) })).toString('base64');
   try {
     await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 40_000 });
@@ -126,7 +164,9 @@ async function work({ address, name, program, part, scenes }) {
       await worker.evaluate(() => chrome.storage.local.set({ on: true }));
       const same = places.filter((place) => still.has(String(place)));
       if (same.length < places.length * 0.85) problems.push(`${name}, ${scene}: only ${same.length} of ${places.length} places were still there after switching`);
-      for (const [kind, place, element, before, after] of await helper.evaluate(findLost, [dark, original, same])) add(kind, `${before.toFixed(2)} became ${after.toFixed(2)}`, element, `${place}  [${scene}]`);
+      const lost = await helper.evaluate(findLost, [dark, original, same]);
+      await page.waitForTimeout(250); // it is dark again
+      for (const [kind, place, element, before, after] of [...lost.named, ...await page.evaluate(nameSquares, [lost.squares, OUR_COLORS])]) add(kind, kind === 'shines' ? '' : `${before.toFixed(2)} became ${after.toFixed(2)}`, element, `${place}  [${scene}]`);
       for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape');
       await page.locator('.docs-sidebar-close:visible, [aria-label="Close"]:visible, .modal-dialog-title-close:visible').first().click({ timeout: 300 }).catch(() => {});
       await page.waitForTimeout(400);
@@ -140,6 +180,6 @@ async function work({ address, name, program, part, scenes }) {
 }
 // Six browsers at once are enough for one computer.
 await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await work(jobs.shift()); }));
-for (const [key, where] of [...seen].sort()) console.log(key, ' ', where);
+for (const [key, { color, where, times }] of [...seen].sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`${key}   ${color}   ${where}${times > 1 ? `, ${times} times` : ''}`);
 console.log(`\n${seen.size} places. Pictures: ${out}`);
 if (problems.length) console.log(`Could not be checked:\n  ${problems.join('\n  ')}`);

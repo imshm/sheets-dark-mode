@@ -61,5 +61,8 @@
   },
   "changeShortcut": {
     "message": "Cambiar el atajo"
+  },
+  "language": {
+    "message": "es"
   }
 }

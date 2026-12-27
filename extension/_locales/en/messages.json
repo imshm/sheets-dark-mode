@@ -61,5 +61,8 @@
   },
   "changeShortcut": {
     "message": "Change the shortcut"
+  },
+  "language": {
+    "message": "en"
   }
 }

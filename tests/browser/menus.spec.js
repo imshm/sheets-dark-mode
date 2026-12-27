@@ -2,7 +2,7 @@
 import '../../extension/lib/colors.js';
 import { expect, seen, test } from './fixtures.js';
 
-const { look } = globalThis.darkSheetColors;
+const { contrast, look } = globalThis.darkSheetColors;
 const styleOf = (page, selector) => page.evaluate((one) => { const { color, backgroundColor, borderTopColor } = getComputedStyle(document.querySelector(one)); return { color, backgroundColor, borderTopColor }; }, selector);
 const light = (color) => look(color.replace(/^rgba?\((\d+), (\d+), (\d+).*/, 'rgb($1, $2, $3)')).l;
 
@@ -88,4 +88,51 @@ test('a color that stands as a reserve in a variable gets dark, a variable with 
   expect((await styleOf(page, '.people .given')).color).toBe('rgb(204, 0, 0)');
   await set({ on: false });
   await expect.poll(() => styleOf(page, '.people')).toEqual({ color: 'rgb(95, 99, 104)', backgroundColor: 'rgb(255, 255, 255)', borderTopColor: 'rgb(218, 220, 224)' });
+});
+
+test('the main button of a window stays light with dark text, also under the mouse and when it is chosen', async ({ open }) => {
+  const page = await open();
+  const states = await Promise.all(['.main-button', '.main-button.under-the-mouse', '.main-button.chosen'].map((one) => styleOf(page, one)));
+  for (const { color, backgroundColor } of states) expect(contrast(color, backgroundColor), `${color} on ${backgroundColor}`).toBeGreaterThan(7);
+  const lights = states.map(({ backgroundColor }) => light(backgroundColor));
+  expect(lights[1] - lights[0]).toBeGreaterThan(0.03);
+  expect(lights[2] - lights[1]).toBeGreaterThan(0.03);
+});
+
+test('grey icons out of Google\'s picture file come out of the light one, which lies beside it', async ({ open }) => {
+  const page = await open();
+  const pictures = () => page.evaluate(() => {
+    const style = document.createElement('style');
+    const file = (name) => `url("https://ssl.gstatic.com/docs/common/material_common_sprite1078${name}.svg")`;
+    style.textContent = `.arrow-icon { background-image: ${file('_gm3_grey_medium')}; } .tab-icon::before { content: ${file('_grey_dark')}; } .green-icon { background-image: ${file('_green')}; } .goog-toolbar-button-checked .arrow-icon { background-image: ${file('_grey_dark')}; } .goog-dimension-picker-unhighlighted { background: url("https://ssl.gstatic.com/docs/documents/images/dimension-unhighlighted.png"); }`;
+    document.head.append(style);
+    return new Promise((done) => { setTimeout(() => {
+      const rules = [...style.sheet.cssRules].filter((rule) => rule.conditionText).map((rule) => rule.cssRules[0]);
+      done(rules.map((rule) => `${rule.selectorText.replace(/:where\([^)]*\)+/g, '').replace(/ \*\)+/g, '').trim()} { ${rule.style.cssText} }`));
+      style.remove();
+    }, 300); });
+  });
+  const copies = (await pictures()).join('\n');
+  expect(copies).toMatch(/arrow-icon.*sprite1078_dark_osv\.svg/);
+  expect(copies).toMatch(/tab-icon.*sprite1078_dark_osv\.svg/);
+  expect(copies).not.toContain('green');
+  expect(copies).not.toContain('checked'); // a chosen button is light blue, there the dark icon is right
+  expect(copies).toMatch(/dimension-picker.*filter: invert/);
+});
+
+test('only the first simple table is left alone, not everything with ritz in its name', async ({ open }) => {
+  const page = await open();
+  expect(light((await styleOf(page, '.ritzImportFileDialog')).color)).toBeGreaterThan(0.7);
+});
+
+test('a light gradient gets dark, a strong one and the parts of a color picker stay', async ({ open }) => {
+  const page = await open();
+  const colorsOf = async (selector) => (await page.evaluate((one) => getComputedStyle(document.querySelector(one)).backgroundImage, selector)).match(/rgba?\([^)]+\)/g);
+  for (const one of ['.help-me-write', '.org-chart']) {
+    const colors = await colorsOf(one);
+    expect(colors).toHaveLength(2);
+    for (const color of colors) expect(light(color), `${one}: ${color}`).toBeLessThan(0.5);
+  }
+  expect(await colorsOf('.shining')).toEqual(['rgb(33, 123, 254)', 'rgb(172, 135, 235)']);
+  expect((await colorsOf('.color-picker-saturation'))[0]).toBe('rgb(255, 255, 255)');
 });

@@ -61,5 +61,8 @@
   },
   "changeShortcut": {
     "message": "Alterar o atalho"
+  },
+  "language": {
+    "message": "pt-BR"
   }
 }

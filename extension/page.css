@@ -206,6 +206,24 @@
   html[data-dark-mode-for-sheets] .docs-material-button-flat-dark.docs-material-button-disabled {
     color: #ffffff4d !important;
   }
+  /* Google's dark set has a light yellow for these places, but no dark text for it */
+  html[data-dark-mode-for-sheets] :is(.docs-callout-warning, .docs-callout-warning > *, .docs-talk-track-record-button-text) {
+    color: #1f1f1f;
+  }
+  html[data-dark-mode-for-sheets] .exportExternalTag {
+    color: #ffe07c !important; /* the sign "External" beside a person */
+  }
+  /* The bar with a message is light in the dark, also its links under the mouse have to fit */
+  html[data-dark-mode-for-sheets] .jfk-butterBar :is(.docs-butterbar-link, .docs-butterbar-link-no-pad, .docs-butterbar-dismiss, .docs-butterbar-butter-action):hover {
+    color: #0b57d0 !important;
+  }
+  html[data-dark-mode-for-sheets] .waffle-import-custom-function-view-script button {
+    color: #c4c7c5;
+  }
+  /* The hint in an empty field has no color from Google, only the usual grey of Chrome. Without any weight, so every rule of Google counts more. */
+  :where(html[data-dark-mode-for-sheets]) :where(input, textarea)::placeholder {
+    color: #9aa0a6;
+  }
   /* The other way round: these places of Slides are dark also without us */
   html[data-dark-mode-for-sheets] :is(.punch-full-window-overlay, .punch-full-screen-element, .punch-present-iframe, .punch-masters, #punch-masterstitlebar, .punch-mastersfilmstrip-container) {
     --gm3-sys-color-inverse-surface: initial; /* without a value, the original color of Google counts */
@@ -228,7 +246,7 @@
   }
 
   /* Samples of colors and themes stay as they are, so the paper and the text of a sample stay as well */
-  html[data-dark-mode-for-sheets] :is(.waffle-theme-thumbnail, .docs-charts-editor-charttype-option, .waffle-charteditor-recommendation-option) {
+  html[data-dark-mode-for-sheets] :is(.waffle-theme-thumbnail, .docs-charts-editor-charttype-option, .waffle-charteditor-recommendation-option, .punchObjectAnimationsThumbnail) {
     background-color: #fff;
   }
   html[data-dark-mode-for-sheets] :is(#waffle-conditionalformat-gradient-format-button, .waffle-conditionalformat-active-style-check, .waffle-banding-sidebar-color-preview-label) {
@@ -241,6 +259,26 @@
   /* A black sample in a dark list needs an edge, like Google gives one to the white sample in a white list */
   html[data-dark-mode-for-sheets] :is(.docs-material-colorpalette-colorswatch-dark:not(.docs-material-colorpalette-colorswatch-translucent-wrapper), .docs-material-colorpalette-colorswatch-dark .docs-material-colorpalette-colorswatch-overlay) {
     border: 1px solid #8e918f;
+  }
+  html[data-dark-mode-for-sheets] .appsElementsColorPickerPaletteSwatchContainer[style*="icon-color: #ffffff"] .appsElementsColorPickerPaletteSolidSwatch { /* the same in the newer list: a dark sample is one with a white tick */
+    border-color: #8e918f;
+  }
+  html[data-dark-mode-for-sheets] .appsDocsUiWizThumbnailListCard { /* the theme "Simple Dark" */
+    outline: 1px solid #5f6368;
+  }
+  /* The bar below a button that shows the color chosen now. Black is the usual one. */
+  html[data-dark-mode-for-sheets] .goog-color-menu-button-indicator {
+    box-shadow: 0 1px #8e918f, inset 0 -1px #8e918f;
+  }
+  html[data-dark-mode-for-sheets] .docs-material-color-picker-dragger:not(:focus-visible) {
+    border-color: #fff; /* the ring lies on real colors, also on black */
+  }
+  /* In a lighter menu these would be black boxes */
+  html[data-dark-mode-for-sheets] :is(.goog-palette-cell-selected .punch-layouts-palette-label, .sketchy-gradientmenuitems .sketchy-fill-type-state-change-button.jfk-button) {
+    background: transparent;
+  }
+  html[data-dark-mode-for-sheets] .punch-filmstrip-thumbnail-border[style*="rgb(11, 87, 208)"] { /* the chosen slide */
+    stroke: #a8c7fa !important;
   }
   html[data-dark-mode-for-sheets] #t-border-palette .goog-palette-table {
     border-color: #444746;
@@ -257,15 +295,15 @@
   }
 
   /* Small signs that are dark pictures. menus.js handles the ones that stand in a style rule, these stand in the page or in a file. */
-  html[data-dark-mode-for-sheets] :is([class*="docs-charts-editor-material"][class$="dropdown-icon"], .docs-material-gm-labeled-select-dropdown-icon, .docs-charts-editor-charttype-select-icon > svg) {
-    filter: invert(1);
-  }
-  html[data-dark-mode-for-sheets] .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)) {
+  html[data-dark-mode-for-sheets] :is(.docs-charts-editor-charttype-select-icon > svg, .docs-gm-sidebar-icon > svg:not(:has(.docs-gm-sidebar-icon-path)), [class*="docs-icon-autofit"], .docs-sheet-status-avs .goog-flat-menu-button-dropdown) {
     filter: invert(1) hue-rotate(180deg); /* some of them are green, and green they stay */
   }
   /* the same for signs that lie on the cells: with white cells they have to stay dark */
   html[data-dark-mode-for-sheets~="cells"] :is(.waffle-kennedy-column-menu-button:not(.column-button-entire-col-selected), .waffle-overflow-menu-material:not(.waffle-overflow-menu-material-white)) {
     filter: invert(1);
+  }
+  html[data-dark-mode-for-sheets~="cells"] .kix-appview-editor :is(.docs-border-selection-button-normal, .docs-border-selection-button-pressed) {
+    filter: invert(0.85) hue-rotate(180deg); /* the small button in a table of Docs */
   }
   html[data-dark-mode-for-sheets] [class*="waffle-filterbox"].goog-zippy-header svg polygon {
     fill: currentColor;
@@ -287,14 +325,11 @@
   }
 
   /* Sheets: the formula bar and what is around the cells */
-  html[data-dark-mode-for-sheets] :is(#formula-bar-name-box-wrapper, #formula-bar, #t-formula-bar-input, .waffle-name-box-container) {
+  html[data-dark-mode-for-sheets] :is(#formula-bar-name-box-wrapper, #formula-bar, #t-formula-bar-input) {
     background-color: #131314 !important;
   }
   html[data-dark-mode-for-sheets] .waffle-name-box {
     background-color: transparent !important;
-  }
-  html[data-dark-mode-for-sheets] .docs-sheet-tab-dropdown {
-    filter: invert(1) hue-rotate(180deg); /* the small arrow is a dark picture */
   }
   html[data-dark-mode-for-sheets] :is(.formula-bar-separator, .name-box-menu-separator, .jfk-progressBar-blocking .progress-bar-horizontal) {
     border-color: transparent;

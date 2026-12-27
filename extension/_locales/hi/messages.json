@@ -61,5 +61,8 @@
   },
   "changeShortcut": {
     "message": "शॉर्टकट बदलें"
+  },
+  "language": {
+    "message": "hi"
   }
 }

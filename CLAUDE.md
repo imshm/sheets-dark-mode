@@ -50,7 +50,9 @@ A Chrome extension (Manifest V3). It shows the three programs in dark colors, al
 - In a chart a strong color stays as it is, so the black or white number on it has to stay as well. `paint.js` remembers the parts of a chart for that. A text on a picture is written twice: in its own color on the picture, in the new color beside it.
 - Some places of Slides are dark without us (slide show, theme builder). There Google's variables need their original value (`initial`).
 - `page.js` works only where `[id^="docs-"]` or a class with `docs-` on `<body>` exists. The error page for a deleted file has neither, and its text has no color of its own.
-- Small black pictures that stand directly in a style rule get a light copy in `menus.js` (`lightPicture`). Samples of colors, charts and themes stay as they are, with their paper.
+- Small black pictures that stand directly in a style rule get a light copy in `menus.js` (`lightPicture`). Google's grey icon file has a light twin with every icon at the same place (`…_dark_osv.svg`), so `menus.js` only changes the name of the file. Samples of colors, charts and themes stay as they are, with their paper.
+- Everything that takes colors out of the page needs Google's real ones for that moment: copying and cutting out of a window (`copyInRealColors` in `page.js`, also Google's class has to go), the box for editing a cell, paper, and the pipette for an own color (`EyeDropper` in `paint.js`, it reads the screen).
+- The `page.js` of an old version stays in open files after an update and still hears every event. So every new listener in it asks `isCutOff()` first.
 - Until the cells are painted, Sheets shows a simple table with its colors in a `<style>`. `darkPreview` gives it the same colors, or there would be a white flash.
 - Chrome loads a file only once per page, also when it stands in two groups of `content_scripts`. So `colors.js` is only in the group of the page.
 - Adding a class that is there already still wakes up a MutationObserver. Ask first, or it runs for ever.

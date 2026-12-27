@@ -146,20 +146,52 @@ test('with white cells the first simple table is white too', async ({ open, set 
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.waffle .s0')).backgroundColor)).toBe('rgb(255, 255, 255)');
 });
 
-test('text copied out of a window has the colors of Google, and nothing is painted again for it', async ({ open }) => {
+for (const kind of ['copy', 'cut']) {
+  test(`${kind}: text out of a window has the colors of Google, and nothing is painted again for it`, async ({ open }) => {
+    const page = await open();
+    const colors = () => page.evaluate(() => ['.old-window', '.panel', '#closed-editor'].map((one) => { const { color, backgroundColor } = getComputedStyle(document.querySelector(one)); return `${color} on ${backgroundColor}`; }));
+    const dark = await colors();
+    expect(await page.evaluate((name) => {
+      getSelection().selectAllChildren(document.querySelector('.panel'));
+      const before = window.painted;
+      // A real copy would write over the clipboard of this computer. Chrome reads the colors right after this event.
+      document.querySelector('.panel').dispatchEvent(new ClipboardEvent(name, { bubbles: true, cancelable: true }));
+      // The page can answer before Chrome reads them.
+      return Promise.resolve().then(() => {
+        const seen = ['.old-window', '.panel', '#closed-editor'].map((one) => { const { color, backgroundColor } = getComputedStyle(document.querySelector(one)); return `${color} on ${backgroundColor}`; });
+        return new Promise((done) => { setTimeout(() => done({ seen, paintedAgain: window.painted - before }), 500); });
+      });
+    }, kind)).toEqual({ seen: ['rgba(0, 0, 0, 0.54) on rgb(255, 255, 255)', 'rgb(31, 31, 31) on rgb(255, 255, 255)', 'rgb(31, 31, 31) on rgb(255, 255, 255)'], paintedAgain: 0 });
+    expect(await colors()).toEqual(dark);
+    expect(await mark(page)).toBe('menus cells');
+    expect(await page.evaluate(() => document.body.classList.contains('docsDarkMode'))).toBe(true);
+  });
+}
+
+test('text dragged out of a window goes without colors', async ({ open }) => {
   const page = await open();
-  const colors = () => page.evaluate(() => { const { color, backgroundColor } = getComputedStyle(document.querySelector('.old-window')); return [color, backgroundColor]; });
-  const dark = await colors();
   expect(await page.evaluate(() => {
-    getSelection().selectAllChildren(document.querySelector('.old-window .title'));
-    const before = window.painted;
-    // A real copy would write over the clipboard of this computer. Chrome reads the colors right after this event.
-    document.querySelector('.old-window .title').dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true }));
-    const { color, backgroundColor } = getComputedStyle(document.querySelector('.old-window'));
-    return new Promise((done) => { setTimeout(() => done({ color, backgroundColor, paintedAgain: window.painted - before }), 500); });
-  })).toEqual({ color: 'rgba(0, 0, 0, 0.54)', backgroundColor: 'rgb(255, 255, 255)', paintedAgain: 0 });
-  expect(await colors()).toEqual(dark);
-  expect(await mark(page)).toBe('menus cells');
+    getSelection().selectAllChildren(document.querySelector('.panel'));
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', 'Panel');
+    dataTransfer.setData('text/html', '<p style="color: rgb(227, 227, 227); background: rgb(19, 19, 20)">Panel</p>'); // like Chrome does it
+    document.querySelector('.panel').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer }));
+    return dataTransfer.types;
+  })).toEqual(['text/plain']);
+});
+
+test('the pipette for an own color finds the real colors on the screen, afterwards all is dark again', async ({ context, open }) => {
+  // No real pipette, it would wait for the mouse of the person at this computer.
+  await context.addInitScript(() => { if (window.EyeDropper) EyeDropper.prototype.open = async function open() { const { data } = document.getElementById('grid').getContext('2d').getImageData(340, 5, 1, 1); window.picked = [...data].slice(0, 3).join(); await new Promise((done) => { setTimeout(done, 200); }); return { sRGBHex: window.picked }; }; });
+  const page = await open();
+  const yellow = CELLS.find(({ name }) => name === 'yellow');
+  await expect.poll(() => cellOf(page, yellow)).toEqual(dark(yellow));
+  expect(await page.evaluate(() => new EyeDropper().open())).toEqual({ sRGBHex: '255,217,102' });
+  await expect.poll(() => mark(page)).toBe('menus cells');
+  await expect.poll(() => cellOf(page, yellow)).toEqual(dark(yellow));
+  // Somebody presses Escape: the promise fails, and it is dark again too.
+  await page.evaluate(() => { EyeDropper.prototype.open.call({}).catch(() => {}); });
+  await expect.poll(() => mark(page)).toBe('menus cells');
 });
 
 test('when Google copies cells itself, nothing changes for a moment', async ({ open }) => {

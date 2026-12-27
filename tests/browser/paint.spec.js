@@ -2,7 +2,7 @@
 import '../../extension/lib/colors.js';
 import { expect, test } from './fixtures.js';
 
-const { ground, ink, look } = globalThis.darkSheetColors;
+const { ground, ink, line, look } = globalThis.darkSheetColors;
 const contrast = (a, b) => { const [high, low] = [look(a).y, look(b).y].sort((one, two) => two - one); return (high + 0.05) / (low + 0.05); };
 
 /** Paints on a new canvas and gives back the colors at these places. `where` is a selector for the element the canvas is put into. */
@@ -247,6 +247,56 @@ test('when Google prints, only the paper is white and the screen stays dark', as
 
 test('on paper the page has no dark background, also when backgrounds are printed', async ({ open }) => {
   const page = await open();
+  await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); }); // Chrome always says this first
   await page.emulateMedia({ media: 'print' });
   expect(await page.evaluate(() => [document.documentElement, document.body, document.getElementById('docs-chrome'), document.querySelector('.old-window .title')].map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }))).toEqual([['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)'], ['rgb(255, 255, 255)', 'rgb(31, 31, 31)'], ['rgb(248, 250, 253)', 'rgb(31, 31, 31)'], ['rgba(0, 0, 0, 0)', 'rgb(51, 51, 51)']]);
+});
+
+test('the white field for drawing a sign in Docs keeps its colors', async ({ open }) => {
+  const page = await open('https://docs.google.com/document/d/abc/edit');
+  expect(await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'ita-hwt-canvas';
+    document.body.append(canvas);
+    const context = canvas.getContext('2d');
+    context.font = 'bold 30px Arial';
+    context.fillStyle = '#000000';
+    context.fillText('███', 10, 40);
+    return [...context.getImageData(25, 30, 1, 1).data];
+  })).toEqual([0, 0, 0, 255]);
+});
+
+for (const color of ['#fbbc04', '#4285f4', '#ea4335', '#34a853']) {
+  test(`a ${color} line in a chart keeps its color like a bar does, and the grid stays quiet`, async ({ open }) => {
+    const page = await open();
+    expect(await page.evaluate((one) => {
+      const context = document.getElementById('chart').getContext('2d');
+      context.clearRect(0, 0, 100, 60);
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 100, 60);
+      for (const [stroke, y] of [[one, 20], ['#cccccc', 40]]) {
+        const path = new Path2D();
+        path.moveTo(0, y); path.lineTo(50, y); path.lineTo(100, y + 1);
+        context.strokeStyle = stroke;
+        context.lineWidth = 4;
+        context.stroke(path);
+      }
+      return [20, 40].map((y) => `#${[...context.getImageData(25, y, 1, 1).data].slice(0, 3).map((value) => value.toString(16).padStart(2, '0')).join('')}`);
+    }, color)).toEqual([color, line('#cccccc')]);
+  });
+}
+
+test('the small chart in a side panel turns around when somebody switches, like the ones on the cells', async ({ open, set }) => {
+  const page = await open();
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="trix-data-prep-insights-chart"><canvas id="panel-chart" width="40" height="40"></canvas></div>');
+    const context = document.getElementById('panel-chart').getContext('2d');
+    context.clearRect(0, 0, 40, 40);
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, 40, 40);
+  });
+  const filter = () => page.evaluate(() => document.getElementById('panel-chart').style.filter);
+  expect(await filter()).toBe('');
+  await set({ on: false });
+  await expect.poll(filter).toContain('invert');
 });

@@ -61,5 +61,8 @@
   },
   "changeShortcut": {
     "message": "Modifier le raccourci"
+  },
+  "language": {
+    "message": "fr"
   }
 }

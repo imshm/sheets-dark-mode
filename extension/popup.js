@@ -6,20 +6,24 @@ const on = document.getElementById('on');
 const form = document.querySelector('form');
 let settings;
 
-document.documentElement.lang = chrome.i18n.getUILanguage();
+document.documentElement.lang = text('language'); // the one of the texts: in Italian, Chrome shows the English ones
 for (const element of document.querySelectorAll('[data-text]')) element.textContent = text(element.dataset.text);
 
 /** What stands in the tab behind the popup: a file that is dark or could be, one that needs to be loaded again, or something else. */
-async function whatIsOpen() {
+let behind = { program: null, ready: true };
+async function lookBehind() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // Chrome tells the address only for the pages this extension works on.
   const program = tab?.url ? programOf(new URL(tab.url).pathname) : null;
-  if (!program) return { program: null, ready: true };
-  return { program, ready: (await chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null)) === program };
+  if (!program) return;
+  behind = { program, ready: true };
+  show();
+  // A big file can be busy and answer late. Nothing waits for it, only one hint can come later.
+  const answer = await chrome.tabs.sendMessage(tab.id, 'which program').catch(() => null);
+  behind = { program, ready: answer === program };
+  show();
 }
-/** A big file can be busy and answer late. The settings do not wait for it, only the hint does. */
-let behind = { program: null, ready: true };
-whatIsOpen().then((found) => { behind = found; show(); });
+lookBehind();
 
 function show() {
   if (!settings) return;

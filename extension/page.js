@@ -3,6 +3,7 @@
   const { complete, darkParts, programOf } = globalThis.darkSheetSettings;
   const MARK = 'data-dark-mode-for-sheets'; // also in page.css, menus.js and paint.js
   const COPYING = `${MARK}-copying`; // stands in for the mark while something is copied, also in paint.js
+  const REAL_COLORS = `${MARK}-real-colors`; // paint.js asks for them while a pipette reads the screen
   const COPY = 'dark-mode-for-sheets'; // the settings a second time, in the page: this copy can be read before the first frame
   const GOOGLES_CLASS = 'docsDarkMode'; // Google has dark colors for its menus and keeps them up to date, but does not offer them yet
 
@@ -37,7 +38,8 @@
       watcher.disconnect();
       return;
     }
-    const parts = isEditor() ? darkParts(settings, programOf(location.pathname), computer.matches) : '';
+    if (page.hasAttribute(COPYING)) return; // over in a moment, then this is called again
+    const parts = isEditor() && !page.hasAttribute(REAL_COLORS) ? darkParts(settings, programOf(location.pathname), computer.matches) : '';
     if ((page.getAttribute(MARK) ?? '') !== parts) {
       if (parts) page.setAttribute(MARK, parts); else page.removeAttribute(MARK);
     }
@@ -57,7 +59,7 @@
     if (document.body) watcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     show();
   });
-  watcher.observe(page, { childList: true });
+  watcher.observe(page, { childList: true, attributes: true, attributeFilter: [REAL_COLORS] });
   if (document.body) watcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   function take(saved) {
@@ -72,14 +74,23 @@
   document.addEventListener('DOMContentLoaded', show);
   // Chrome copies the text of a comment or another window together with the colors that are seen. Pasted into a mail, that would be a black box.
   // So the windows have Google's own colors at that moment. It is over before the next picture is drawn, nobody can see it.
-  window.addEventListener('copy', (event) => {
-    if (event.defaultPrevented || getSelection()?.type !== 'Range' || !page.hasAttribute(MARK)) return; // Google copies cells and pages itself
+  /** Google copies cells and pages itself, that is not for us. And after an update only the new script may answer: the old one could not switch back. */
+  const isForUs = (event) => !isCutOff() && !event.defaultPrevented && getSelection()?.type === 'Range' && page.hasAttribute(MARK);
+  function copyInRealColors(event) {
+    if (!isForUs(event)) return;
     page.setAttribute(COPYING, page.getAttribute(MARK));
     page.removeAttribute(MARK);
+    if (weAddedTheClass) document.body.classList.remove(GOOGLES_CLASS);
     requestAnimationFrame(() => {
       page.removeAttribute(COPYING);
       show();
     });
+  }
+  window.addEventListener('copy', copyInRealColors);
+  window.addEventListener('cut', copyInRealColors);
+  // When a text is dragged, Chrome has written down its colors already. So it goes without them.
+  window.addEventListener('dragstart', (event) => {
+    if (isForUs(event) && event.dataTransfer?.types.includes('text/html')) event.dataTransfer.clearData('text/html');
   });
   // Paper stays white. Our own rules do not count for paper, but Google's class does.
   window.addEventListener('beforeprint', () => { isPrinting = true; show(); }, true);

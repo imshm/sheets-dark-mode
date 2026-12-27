@@ -124,8 +124,8 @@
 
   // ---------------------------------------------------------------- which canvas it is
 
-  const CHART = '.waffle-objwrap-gvizchart';
-  const PAPER = '.waffle-printing-preview-pane, .printing-canvas, .printing-canvas-container, .docs-page';
+  const CHART = ':is(.waffle-objwrap-gvizchart, .trix-data-prep-insights-chart)'; // on the cells, and the small one in a panel
+  const PAPER = '.waffle-printing-preview-pane, .printing-canvas, .printing-canvas-container, .docs-page, .ita-hwt-canvas'; // the last one is for drawing a sign
   const kinds = new WeakMap();
   function kindOf(canvas) {
     if (!canvas.isConnected) return 'not on the page';
@@ -237,7 +237,8 @@
 
   function lineColor(context, color, path) {
     const trace = traces.get(path instanceof Path2D ? path : context);
-    if (!trace || !trace.places.length || isTransparent(color) || kindOf(context.canvas) === 'chart') return colors.line(color);
+    if (kindOf(context.canvas) === 'chart') return colors.chartLine(color);
+    if (!trace || !trace.places.length || isTransparent(color)) return colors.line(color);
     const { pictures } = groundOf(context);
     if (pictures.length) {
       const [x, y] = boxOnCanvas(context, ...trace.places[0], 0, 0);
@@ -348,7 +349,7 @@
   replace(context2d, 'strokeText', writer('strokeStyle'));
   replace(context2d, 'fill', recolor('fillStyle', shapeColor));
   replace(context2d, 'stroke', recolor('strokeStyle', lineColor));
-  replace(context2d, 'strokeRect', recolor('strokeStyle', (context, color) => colors.line(color)));
+  replace(context2d, 'strokeRect', recolor('strokeStyle', (context, color) => (kindOf(context.canvas) === 'chart' ? colors.chartLine(color) : colors.line(color))));
 
   replace(context2d, 'clearRect', (real) => function clearRect(...given) {
     const kind = kindOf(this.canvas);
@@ -490,6 +491,20 @@
   }
   new MutationObserver(follow).observe(page, { attributes: true, attributeFilter: [MARK] });
   follow();
+
+  // The pipette for a color of one's own reads the screen, and the color goes into the file. So the real colors are on the screen until it is chosen.
+  if (window.EyeDropper) {
+    replace(EyeDropper.prototype, 'open', (real) => async function open(...given) {
+      if (!on) return Reflect.apply(real, this, given);
+      page.setAttribute(`${MARK}-real-colors`, '');
+      try {
+        await new Promise((done) => { setTimeout(done, 700); }); // Chrome takes its picture of the screen at the start, all has to be painted by then
+        return await Reflect.apply(real, this, given);
+      } finally {
+        page.removeAttribute(`${MARK}-real-colors`);
+      }
+    });
+  }
 
   // Paper stays white. Google paints extra pages for the printer after this signal, then the screen can stay as it is.
   // Chrome's own menu prints what is on the screen. Then the cells are painted in their real colors for that moment.

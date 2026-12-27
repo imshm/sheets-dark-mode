@@ -62,6 +62,7 @@ test('every language has every text, short enough for the store', () => {
     assert.ok([...messages.name.message].length <= 75, `${language}: the name has ${[...messages.name.message].length} letters`);
     assert.ok([...messages.summary.message].length <= 132, `${language}: the summary has ${[...messages.summary.message].length} letters`);
     for (const { message } of Object.values(messages)) assert.doesNotMatch(message, /[—–!]/, `${language}: ${message}`);
+    assert.equal(messages.language.message, language.replace('_', '-')); // for screen readers
   }
   for (const [, key] of (JSON.stringify(manifest) + read('popup.html').replace(/data-text="(\w+)"/g, '__MSG_$1__')).matchAll(/__MSG_(\w+?)__/g)) assert.ok(english[key], key);
   for (const [, key] of read('popup.js').matchAll(/\btext\('(\w+)'/g)) assert.ok(english[key], key);
