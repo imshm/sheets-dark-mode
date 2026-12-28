@@ -1,4 +1,4 @@
-// Every test gets its own Chromium with the real extension in it. Google Chrome ignores --load-extension, Playwright's Chromium does not.
+// Every test gets its own Chromium with the real extension in it. Google Chrome ignores --load-extension, Playwright's Chromium and Microsoft Edge do not.
 import path from 'node:path';
 import { test as base, chromium, expect } from '@playwright/test';
 import { HEIGHT, WIDTH, plain, sheet } from './google.js';
@@ -6,6 +6,8 @@ import { HEIGHT, WIDTH, plain, sheet } from './google.js';
 export { expect };
 /** `EXTENSION_DIR=dist/unpacked pnpm test:browser` tests what is really in the zip. */
 export const extensionDir = path.resolve(process.env.EXTENSION_DIR ?? path.join(import.meta.dirname, '../../extension'));
+/** `BROWSER_PATH=<the program>` runs the tests in Microsoft Edge instead. */
+const other = process.env.BROWSER_PATH;
 export const SHEET = 'https://docs.google.com/spreadsheets/d/test-sheet/edit';
 
 /** Answers for docs.google.com, so nothing goes to the internet. Keeps what else was asked for. */
@@ -24,8 +26,8 @@ export async function pretendToBeGoogle(context) {
 export const test = base.extend({
   context: async ({ colorScheme }, use) => {
     const context = await chromium.launchPersistentContext('', {
-      channel: 'chromium', viewport: { width: 700, height: 500 }, colorScheme,
-      args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+      ...(other ? { executablePath: other, headless: false } : { channel: 'chromium' }), viewport: { width: 700, height: 500 }, colorScheme,
+      args: [...(other ? ['--headless=new', '--no-first-run'] : []), `--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
     });
     context.asked = await pretendToBeGoogle(context);
     await use(context);

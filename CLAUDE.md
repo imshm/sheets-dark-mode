@@ -16,7 +16,7 @@ The website https://darkmode.imshyam.in is a second repository in the folder `we
 | `extension/page.js`, `page.css` | Decide if a file is dark, mark `<html>`, and give Google's color variables dark values |
 | `extension/lib/settings.js` | The settings and which addresses count as a file |
 | `extension/popup.*`, `background.js`, `_locales/` | The popup, the shortcut, files that are already open, and all texts |
-| `store/` | Texts for the store, and its pictures in every language (`screenshots/<language>/`). Never part of the zip |
+| `store/` | Texts for the Chrome store (`listing.md`, `languages.md`) and for the store of Microsoft Edge (`edge.md`), and the pictures in every language for both (`screenshots/<language>/`). Never part of the zip |
 | `tools/texts/<language>.json` | What stands in our example table and document, and the headlines of the pictures |
 | `tests/unit`, `tests/browser` | Node's test runner, and Playwright with the real extension on small copies of Google's pages |
 
@@ -24,6 +24,7 @@ The website https://darkmode.imshyam.in is a second repository in the folder `we
 
 - `pnpm install` once. The packages are only for tests and tools
 - `pnpm test` (30 seconds). `pnpm test:unit` and `pnpm test:browser` alone
+- `BROWSER_PATH="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" pnpm test:browser` runs the browser tests in Microsoft Edge (two minutes). **Run it before every release too**, the website says that we test in both
 - `pnpm palette` draws the colors of Sheets before and after. **Open the picture after every change in `colors.js`**
 - `pnpm look` photographs Google's public example files with the extension
 - `pnpm audit:look` opens every menu, window and panel in `tools/scenes.mjs` and lists what is still light or gone. It compares the dark picture with the original: what a person can see there has to be seen here too. With `SHEET=<address>` or `DOC=<address>` it does that in our own test files, where one may edit (one minute each). **Run it after a change in `page.css`, `menus.js` or `paint.js`, and when somebody reports that Google changed something. Look at the pictures too**
@@ -42,6 +43,7 @@ The website https://darkmode.imshyam.in is a second repository in the folder `we
 - No new permission without the owner's yes.
 - **Every language has the same texts and pictures**, in the popup, in the store and on the website. For a language that the owner can not read (all but English and Hindi), a second agent checks it as a native editor.
 - Changed colors, popup texts or example texts: `pnpm sync` in `website/`. Changed behaviour, permission or stored data: also `/privacy` on the website in every language, and it has to be live before the upload, the store links to it.
+- **The same zip goes to the Chrome store and to the one of Microsoft Edge.** Microsoft wants that an extension, its store texts and its privacy policy name no other browser. So nothing that people see in the extension says "Chrome", `store/edge.md` has its own words, and its privacy address is `/privacy/edge`. A test compares the texts of the two stores: change them together.
 - Google's names only after "for" and with ™: "Dark Mode for Google Sheets™", never "Google Sheets Dark Mode".
 - Simple English in all texts, no long dashes.
 
