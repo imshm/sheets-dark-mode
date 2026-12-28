@@ -47,6 +47,8 @@ export function svg() {
 
 if (process.argv[1] === import.meta.filename) {
   for (const [size, scale] of [[16, 1], [32, 2], [48, 3]]) writeFileSync(new URL(`../extension/icons/icon${size}.png`, import.meta.url), draw(scale));
+  // Microsoft asks for 300 pixels.
+  writeFileSync(new URL('../store/edge-logo-300.png', import.meta.url), draw(17, 14));
   // The store asks for 96 pixels of picture with 16 empty pixels around it.
   for (const file of ['../extension/icons/icon128.png', '../store/icon-128.png']) writeFileSync(new URL(file, import.meta.url), draw(6, 16));
 }

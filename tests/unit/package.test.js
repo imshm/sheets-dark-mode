@@ -44,7 +44,7 @@ test('the only addresses in the code are links for people', () => {
 
 test('people find the website, and not the code', () => {
   assert.equal(manifest.homepage_url, 'https://darkmode.imshyam.in');
-  for (const file of [...code, 'manifest.json', '../store/listing.md', '../store/languages.md']) assert.doesNotMatch(read(file), /github\.com/i, file);
+  for (const file of [...code, 'manifest.json', '../store/listing.md', '../store/languages.md', '../store/edge.md']) assert.doesNotMatch(read(file), /github\.com/i, file);
 });
 
 test('no text becomes HTML or code', () => {
@@ -99,4 +99,22 @@ test('every file that is named exists, and every file is used', () => {
 test('the private notes stay out of the public repository', () => {
   const ignored = read('../.gitignore').split('\n');
   for (const file of ['CLAUDE.local.md', '.claude/settings.local.json', '.env']) assert.ok(ignored.includes(file), file);
+});
+
+test('the texts for Microsoft are the ones for Google, only with the other browser', () => {
+  // Microsoft: an extension and its texts "must not reference other browsers"
+  const blocks = (file) => [...read(`../store/${file}`).matchAll(/```text\n([\s\S]*?)\n```/g)].map(([, text]) => text).filter((text) => text.includes('Google LLC'));
+  const [google, microsoft] = [[...blocks('listing.md'), ...blocks('languages.md')], blocks('edge.md')];
+  assert.equal(microsoft.length, languages.length);
+  microsoft.forEach((text, index) => {
+    assert.doesNotMatch(text, /chrome/i);
+    assert.match(text, /Microsoft Edge/);
+    assert.match(text, /\/privacy\/edge\n/);
+    const other = google[index].split('\n');
+    const changed = text.split('\n').filter((line, at) => line !== other[at]);
+    assert.equal(changed.length, 1, changed.join('\n'));
+  });
+  // and nothing that people see in the extension names a browser
+  for (const language of languages) assert.doesNotMatch(read(`_locales/${language}/messages.json`), /chrome|browser/i, language);
+  assert.doesNotMatch(read('popup.html').replaceAll('chrome-extension', ''), /chrome/i);
 });
