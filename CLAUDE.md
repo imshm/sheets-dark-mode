@@ -1,6 +1,6 @@
 # Dark Mode for Google Sheets™, Google Docs™ & Google Slides™
 
-A Chrome extension (Manifest V3). It shows the three programs in dark colors, also the cells and pages, and people's own colors stay recognizable. Plain JavaScript, no build step, no packages inside the extension.
+An extension for Chrome and Microsoft Edge (Manifest V3), public in both stores since 28 December 2026. It shows the three programs in dark colors, also the cells and pages, and people's own colors stay recognizable. Plain JavaScript, no build step, no packages inside the extension.
 
 The website https://darkmode.imshyam.in is a second repository in the folder `website/` (private, git ignores it here, it has its own `CLAUDE.md`). It has the pages for the store: start, support and privacy.
 
